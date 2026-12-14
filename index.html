@@ -218,7 +218,7 @@
         <div class="flash-limit-banner rounded-2xl border-2 px-5 py-3.5 text-center shadow-2xl">
           <div class="font-oswald text-lg sm:text-2xl font-bold uppercase tracking-wider text-white flex flex-wrap items-center justify-center gap-2">
             <i class="fa-solid fa-bolt text-gold-400"></i>
-            <span>HURRY UP! ONLY 250 PLAYER REGISTRATIONS WILL BE ACCEPTED</span>
+            <span>HURRY UP! ONLY 250 PLAYER REGISTRATIONS • PLAYER REG FEE: ₹100</span>
             <span id="home-slots-badge" class="px-3 py-0.5 rounded-full bg-navy-900/90 border border-gold-400 text-gold-400 text-sm sm:text-base font-bold">0 / 250 REGISTERED</span>
             <i class="fa-solid fa-bolt text-gold-400"></i>
           </div>
@@ -304,9 +304,16 @@
               </li>
               <li class="flex items-start gap-3">
                 <span class="w-7 h-7 rounded-lg bg-navy-700 text-gold-400 flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-coins"></i></span>
-                <div><strong class="text-white block">Franchise Structure:</strong> 12 Franchises • ₹5,000 Entry Fee • ₹15,000 Auction Purse per Team</div>
+                <div><strong class="text-white block">Franchise &amp; Player Fees:</strong> 12 Franchises (₹5,000 Entry • ₹15,000 Purse) • <strong class="text-gold-400">Player Reg Fee: ₹100</strong></div>
               </li>
             </ul>
+            <div id="home-qr-box" class="hidden mt-4 pt-4 border-t border-navy-700 flex items-center gap-4">
+              <img id="home-qr-img" src="" alt="Official Payment QR Code" class="w-24 h-24 rounded-xl bg-white p-1.5 object-contain border-2 border-gold-500 flex-shrink-0" />
+              <div>
+                <div class="font-oswald text-sm font-bold text-gold-400 uppercase">Official Payment QR Code</div>
+                <p class="text-xs text-slate-300">Scan &amp; pay <strong class="text-gold-400">₹100 Player Registration Fee</strong> and upload the screenshot during registration.</p>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -480,7 +487,7 @@
         </div>
 
         <!-- Cloud Firestore Status Card -->
-        <div class="bg-navy-900/80 border border-emerald-500/40 rounded-xl p-4 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="bg-navy-900/80 border border-emerald-500/40 rounded-xl p-4 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div class="text-xs font-bold uppercase text-emerald-400"><i class="fa-solid fa-fire mr-1.5"></i>Cloud Firestore Connected (spc-cup-2026)</div>
             <p class="text-[11px] text-slate-400">Player registrations, compressed photos/IDs, approvals, and 12 franchise teams sync live with Firestore.</p>
@@ -488,6 +495,32 @@
           <button type="button" onclick="testFirestoreConnection()" class="px-3.5 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-navy-950 text-xs font-bold flex-shrink-0">
             <i class="fa-solid fa-plug-circle-check mr-1"></i> Test Firestore Sync
           </button>
+        </div>
+
+        <!-- QR Code Upload & Website URL Settings -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+          <div class="bg-navy-900/80 border border-gold-500/40 rounded-xl p-4 flex items-center justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-bold uppercase text-gold-400 mb-1"><i class="fa-solid fa-qrcode mr-1.5"></i>Upload Payment QR Code</div>
+              <p class="text-[11px] text-slate-400 mb-2">Shown on the Player Registration form &amp; Home Page for fee payment.</p>
+              <div class="flex flex-wrap items-center gap-2">
+                <input type="file" id="admin-qr-upload" accept="image/*" onchange="uploadAdminQrCode(event)" class="w-44 text-[10px] text-slate-300 file:py-1 file:px-2 file:rounded file:border-0 file:bg-navy-700 file:text-gold-400 file:font-semibold" />
+                <button type="button" id="btn-remove-qr" onclick="removeAdminQrCode()" class="hidden px-2.5 py-1 rounded bg-crimson-500/20 text-crimson-500 text-[10px] font-bold hover:bg-crimson-500 hover:text-white">Remove</button>
+              </div>
+            </div>
+            <div id="admin-qr-preview" class="w-16 h-16 rounded-lg bg-navy-950 border border-navy-700 flex items-center justify-center overflow-hidden flex-shrink-0 text-slate-500 text-xl">
+              <i class="fa-solid fa-qrcode"></i>
+            </div>
+          </div>
+
+          <div class="bg-navy-900/80 border border-navy-700 rounded-xl p-4">
+            <div class="text-xs font-bold uppercase text-gold-400 mb-1"><i class="fa-solid fa-globe mr-1.5"></i>Website Address (for WhatsApp Message)</div>
+            <p class="text-[11px] text-slate-400 mb-2">Auto-detects your live GitHub Pages URL, or set a custom link below:</p>
+            <div class="flex gap-2">
+              <input type="url" id="admin-website-url" placeholder="https://yourname.github.io/spm-cup-2026/" class="flex-1 px-3 py-1.5 rounded-lg bg-navy-800 border border-navy-700 text-xs text-white focus:border-gold-500 focus:outline-none" />
+              <button type="button" onclick="saveWebsiteUrl()" class="px-3 py-1.5 rounded-lg gold-gradient text-navy-900 text-xs font-bold">Save</button>
+            </div>
+          </div>
         </div>
 
         <!-- Edit 12 Franchises -->
@@ -531,7 +564,10 @@
   <div id="modal-register" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-start justify-center p-3 sm:p-6 overflow-y-auto">
     <div class="navy-card rounded-2xl max-w-2xl w-full p-5 sm:p-6 relative my-auto max-h-[92vh] overflow-y-auto border-2 border-gold-500/50 shadow-2xl">
       <button type="button" onclick="closeRegisterModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white text-xl"><i class="fa-solid fa-xmark"></i></button>
-      <h3 class="font-oswald text-2xl font-bold text-gold-400 uppercase mb-1">Player Registration</h3>
+      <div class="flex flex-wrap items-center gap-2 mb-1">
+        <h3 class="font-oswald text-2xl font-bold text-gold-400 uppercase">Player Registration</h3>
+        <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-400 text-xs font-bold">Reg Fee: ₹100</span>
+      </div>
       <p class="text-xs text-slate-300 mb-4">Dr. Shyamaprasad Mukherjee Cup - 2026 • Only for Santuri, Neturia, Raghunathpur-1 &amp; Raghunathpur Municipality residents</p>
 
       <form id="register-form" onsubmit="submitPlayerRegistration(event)" class="space-y-3.5">
@@ -605,16 +641,10 @@
           <input type="file" id="reg-photo" accept="image/*" required onchange="previewRegPhoto(event)" class="w-full text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-navy-700 file:text-gold-400 file:font-semibold" />
         </div>
 
-        <!-- Aadhaar Card Front & Back -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-          <div>
-            <label class="block text-xs font-semibold text-gold-400 mb-1">Aadhaar Card (Front) *</label>
-            <input type="file" id="reg-aadhaar-front" accept="image/*,.pdf" required onchange="handleDocFile(event, 'aadhaarFront')" class="w-full text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:bg-navy-700 file:text-gold-400 file:font-semibold" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-gold-400 mb-1">Aadhaar Card (Back) *</label>
-            <input type="file" id="reg-aadhaar-back" accept="image/*,.pdf" required onchange="handleDocFile(event, 'aadhaarBack')" class="w-full text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:bg-navy-700 file:text-gold-400 file:font-semibold" />
-          </div>
+        <!-- Aadhaar Card (for ID Verification) - Single Upload Box -->
+        <div class="pt-1">
+          <label class="block text-xs font-semibold text-gold-400 mb-1">Aadhaar Card (for ID Verification) *</label>
+          <input type="file" id="reg-aadhaar" accept="image/*,.pdf" required onchange="handleDocFile(event, 'aadhaar')" class="w-full text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:bg-navy-700 file:text-gold-400 file:font-semibold" />
         </div>
 
         <!-- U-19 Voter Card Not Created Toggle (shown when U-19) -->
@@ -641,6 +671,21 @@
         <div id="madhyamik-field" class="hidden">
           <label class="block text-xs font-semibold text-sky-400 mb-1">Madhyamik Admit Card (In place of Voter Card) *</label>
           <input type="file" id="reg-madhyamik" accept="image/*,.pdf" onchange="handleDocFile(event, 'madhyamikAdmit')" class="w-full text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:bg-navy-700 file:text-sky-400 file:font-semibold" />
+        </div>
+
+        <!-- Official Payment QR Code (shown automatically when uploaded in Admin) -->
+        <div id="reg-qr-section" class="hidden bg-navy-900/90 border border-gold-500/50 rounded-xl p-3.5 flex flex-col sm:flex-row items-center gap-4">
+          <img id="reg-qr-img" src="" alt="Official Payment QR Code" class="w-28 h-28 rounded-xl bg-white p-1.5 object-contain border border-gold-500 flex-shrink-0" />
+          <div class="text-center sm:text-left">
+            <div class="font-oswald text-base font-bold text-gold-400 uppercase"><i class="fa-solid fa-qrcode mr-1.5"></i>Scan &amp; Pay ₹100 Registration Fee</div>
+            <p class="text-xs text-slate-300 mt-0.5">Pay <strong class="text-white">₹100 Player Registration Fee</strong> using this official QR code, then upload your payment screenshot below.</p>
+          </div>
+        </div>
+
+        <!-- Payment Screenshot - Single Upload Box -->
+        <div>
+          <label class="block text-xs font-semibold text-emerald-400 mb-1">Payment Screenshot (₹100 Registration Fee) *</label>
+          <input type="file" id="reg-payment" accept="image/*,.pdf" required onchange="handleDocFile(event, 'paymentScreenshot')" class="w-full text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:bg-navy-700 file:text-emerald-400 file:font-semibold" />
         </div>
 
         <!-- ID Upload Disclaimer & Consent Notice -->
@@ -679,14 +724,10 @@
         </div>
       </div>
 
-      <div class="mb-4 px-3 py-2 rounded-xl bg-navy-900 border border-navy-700 text-xs text-slate-300">
-        Demo Credentials: Username <code class="text-gold-400 font-bold">admin</code> • Password <code class="text-gold-400 font-bold">spm2026</code>
-      </div>
-
       <form onsubmit="submitAdminLogin(event)" class="space-y-3.5">
         <div>
           <label class="block text-xs font-semibold text-slate-300 mb-1">Admin Username</label>
-          <input type="text" id="admin-user" required value="admin" class="w-full px-3.5 py-2.5 rounded-xl bg-navy-900 border border-navy-700 text-sm text-white focus:border-gold-500 focus:outline-none" />
+          <input type="text" id="admin-user" required placeholder="Enter admin username" class="w-full px-3.5 py-2.5 rounded-xl bg-navy-900 border border-navy-700 text-sm text-white focus:border-gold-500 focus:outline-none" />
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-300 mb-1">Password</label>
@@ -808,6 +849,7 @@
 
   <script>
     const STORAGE_KEY = 'spm_cup_2026_state_v1';
+    const ADMIN_SESSION_KEY = 'spm_cup_2026_admin_logged_in';
 
     // Firebase Cloud Firestore Configuration (spc-cup-2026)
     const firebaseConfig = {
@@ -901,6 +943,8 @@
           if (typeof d.regOpen === 'boolean') state.regOpen = d.regOpen;
           if (typeof d.showLiveAuction === 'boolean') state.showLiveAuction = d.showLiveAuction;
           if (typeof d.heroSpmPhoto === 'string') state.heroSpmPhoto = d.heroSpmPhoto;
+          if (typeof d.qrCode === 'string') state.qrCode = d.qrCode;
+          if (typeof d.websiteUrl === 'string') state.websiteUrl = d.websiteUrl;
           if (Array.isArray(d.franchises) && d.franchises.length) state.franchises = d.franchises;
           if (typeof d.auctionRound === 'number') state.auctionRound = d.auctionRound;
           if (typeof d.waitingMode === 'boolean') state.waitingMode = d.waitingMode;
@@ -968,24 +1012,34 @@
       const docMeta = { noVoterU19: !!rawDocs.noVoterU19 };
       const docUploads = [];
 
-      ['aadhaarFront', 'aadhaarBack', 'voterFront', 'voterBack', 'madhyamikAdmit'].forEach(key => {
+      for (const key of ['aadhaar', 'aadhaarFront', 'aadhaarBack', 'voterFront', 'voterBack', 'madhyamikAdmit', 'paymentScreenshot']) {
         const d = rawDocs[key];
         if (d && d.dataUrl) {
-          docMeta[key] = { name: d.name || key, type: d.type || 'image/jpeg', storedInCloud: true };
-          if (d.dataUrl.length <= 950000) {
-            docUploads.push(firestoreRestFetch(`player_docs/${encodeURIComponent(cleanPlayer.id + '_' + key)}`, 'PATCH', {
-              fields: {
-                playerId: { stringValue: cleanPlayer.id },
-                docKey: { stringValue: key },
-                name: { stringValue: String(d.name || key) },
-                dataUrl: { stringValue: d.dataUrl }
-              }
-            }));
+          if (d.dataUrl.length > 950000) {
+            return { ok: false, error: `${key} exceeds 700KB (upload JPG/PNG photo)` };
           }
+          docMeta[key] = { name: d.name || key, type: d.type || 'image/jpeg', storedInCloud: true };
+          docUploads.push(firestoreRestFetch(`player_docs/${encodeURIComponent(cleanPlayer.id + '_' + key)}`, 'PATCH', {
+            fields: {
+              playerId: { stringValue: cleanPlayer.id },
+              docKey: { stringValue: key },
+              name: { stringValue: String(d.name || key) },
+              dataUrl: { stringValue: d.dataUrl }
+            }
+          }));
         } else if (d && d.storedInCloud) {
           docMeta[key] = d;
         }
-      });
+      }
+
+      if (docUploads.length) {
+        const docResults = await Promise.all(docUploads);
+        const failedDoc = docResults.find(r => !r.ok);
+        if (failedDoc) {
+          setFirestoreBadge(false, 'Firestore: ' + failedDoc.error);
+          return { ok: false, error: 'Doc upload failed: ' + failedDoc.error };
+        }
+      }
 
       const slimPlayer = { ...cleanPlayer, docs: docMeta };
       const res = await firestoreRestFetch(`players/${encodeURIComponent(slimPlayer.id)}`, 'PATCH', {
@@ -1000,10 +1054,6 @@
           payload: { stringValue: JSON.stringify(slimPlayer) }
         }
       });
-
-      if (docUploads.length) {
-        await Promise.all(docUploads);
-      }
 
       if (res.ok) {
         fbReady = true;
@@ -1058,6 +1108,8 @@
         regOpen: state.regOpen,
         showLiveAuction: state.showLiveAuction,
         heroSpmPhoto: state.heroSpmPhoto,
+        qrCode: state.qrCode,
+        websiteUrl: state.websiteUrl,
         franchises: state.franchises,
         auctionRound: state.auctionRound,
         waitingMode: state.waitingMode,
@@ -1107,6 +1159,8 @@
       regOpen: true,
       showLiveAuction: false,
       heroSpmPhoto: '',
+      qrCode: '',
+      websiteUrl: '',
       currentView: 'home',
       poolMode: 'grid',
       adminTab: 'pending',
@@ -1121,7 +1175,7 @@
     };
 
     let tempRegPhoto = '';
-    let tempDocs = { aadhaarFront: null, aadhaarBack: null, voterFront: null, voterBack: null, madhyamikAdmit: null };
+    let tempDocs = { aadhaar: null, voterFront: null, voterBack: null, madhyamikAdmit: null, paymentScreenshot: null };
 
     function loadState() {
       try {
@@ -1129,6 +1183,9 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           state = { ...state, ...parsed };
+        }
+        if (localStorage.getItem(ADMIN_SESSION_KEY) === '1') {
+          state.isAdmin = true;
         }
       } catch (e) {}
     }
@@ -1212,6 +1269,12 @@
     function handleDocFile(e, key) {
       const file = e.target.files[0];
       if (!file) { tempDocs[key] = null; return; }
+      if (file.type === 'application/pdf' && file.size > 700 * 1024) {
+        showToast('PDF is over 700 KB. Please upload a JPG/PNG photo of the card instead.', true);
+        e.target.value = '';
+        tempDocs[key] = null;
+        return;
+      }
       const reader = new FileReader();
       reader.onload = ev => {
         tempDocs[key] = { name: file.name, dataUrl: ev.target.result, type: file.type || 'image/*' };
@@ -1306,22 +1369,55 @@
       const p = document.getElementById('admin-pass').value.trim();
       if (u === 'admin' && p === 'spm2026') {
         state.isAdmin = true;
-        saveState();
+        try { localStorage.setItem(ADMIN_SESSION_KEY, '1'); } catch (e) {}
+        saveLocalOnly();
         closeAdminLoginModal();
         showToast('Logged in as Master Admin');
         switchView('admin');
       } else {
         const err = document.getElementById('admin-login-error');
-        err.textContent = 'Invalid credentials. Use admin / spm2026';
+        err.textContent = 'Invalid username or password.';
         err.classList.remove('hidden');
       }
     }
 
     function adminLogout() {
       state.isAdmin = false;
-      saveState();
+      try { localStorage.removeItem(ADMIN_SESSION_KEY); } catch (e) {}
+      saveLocalOnly();
       showToast('Logged out of Admin');
       switchView('home');
+    }
+
+    async function uploadAdminQrCode(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async ev => {
+        const compressed = await compressImageDataUrl(ev.target.result, 420, 0.72);
+        state.qrCode = compressed;
+        saveState();
+        renderAll();
+        showToast('Official Payment QR Code uploaded and synced!');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeAdminQrCode() {
+      state.qrCode = '';
+      const inp = document.getElementById('admin-qr-upload');
+      if (inp) inp.value = '';
+      saveState();
+      renderAll();
+      showToast('QR Code removed.');
+    }
+
+    function saveWebsiteUrl() {
+      const val = (document.getElementById('admin-website-url')?.value || '').trim();
+      state.websiteUrl = val;
+      saveState();
+      renderAll();
+      showToast('Website address saved for WhatsApp messages!');
     }
 
     function getActiveRegistrationCount() {
@@ -1338,7 +1434,7 @@
         return;
       }
       tempRegPhoto = '';
-      tempDocs = { aadhaarFront: null, aadhaarBack: null, voterFront: null, voterBack: null, madhyamikAdmit: null };
+      tempDocs = { aadhaar: null, voterFront: null, voterBack: null, madhyamikAdmit: null, paymentScreenshot: null };
       document.getElementById('register-form').reset();
       document.getElementById('u19-inline-box').classList.add('hidden');
       syncNoVoterCheckbox(false);
@@ -1385,12 +1481,12 @@
         const pid = 'p' + Date.now();
         const photoUrl = tempRegPhoto ? await compressImageDataUrl(tempRegPhoto, 360, 0.52) : '';
         const noVoterU19 = document.getElementById('reg-no-voter-inline').checked;
-        const [af, ab, vf, vb, ma] = await Promise.all([
-          prepareDocForCloud(tempDocs.aadhaarFront),
-          prepareDocForCloud(tempDocs.aadhaarBack),
+        const [aadhaarDoc, vf, vb, ma, payDoc] = await Promise.all([
+          prepareDocForCloud(tempDocs.aadhaar),
           noVoterU19 ? null : prepareDocForCloud(tempDocs.voterFront),
           noVoterU19 ? null : prepareDocForCloud(tempDocs.voterBack),
-          noVoterU19 ? prepareDocForCloud(tempDocs.madhyamikAdmit) : null
+          noVoterU19 ? prepareDocForCloud(tempDocs.madhyamikAdmit) : null,
+          prepareDocForCloud(tempDocs.paymentScreenshot)
         ]);
 
         const newPlayer = {
@@ -1407,12 +1503,12 @@
           jersey: document.getElementById('reg-jersey').value,
           photo: photoUrl,
           docs: {
-            aadhaarFront: af,
-            aadhaarBack: ab,
+            aadhaar: aadhaarDoc,
             noVoterU19,
             voterFront: vf,
             voterBack: vb,
-            madhyamikAdmit: ma
+            madhyamikAdmit: ma,
+            paymentScreenshot: payDoc
           },
           status: 'pending',
           auctionStatus: 'available',
@@ -1831,7 +1927,9 @@
         `📅 *Tournament Dates:* 22–26 January 2026`,
         `🏟️ *Venue:* Ramchandrapur Annadamela Math, Raghunathpur Bidhansabha`,
         ``,
-        `Your official player card is now live on the tournament website — visit to download your Insta/FB Player Poster! 🏆`
+        `Your official player card is now live on the tournament website — visit to download your Insta/FB Player Poster! 🏆`,
+        ``,
+        `🌐 *Official Website:* ${state.websiteUrl || (window.location.href.startsWith('http') ? (window.location.origin + window.location.pathname) : 'https://spm-cup-2026.github.io')}`
       ].join('\n');
       return `https://wa.me/${fullPhone}?text=${encodeURIComponent(msg)}`;
     }
@@ -1847,6 +1945,16 @@
 
     function closeWaApprovalModal() {
       document.getElementById('modal-wa-approval').classList.add('hidden');
+    }
+
+    async function deletePlayer(playerId) {
+      const p = state.players.find(x => x.id === playerId);
+      if (!p) return;
+      state.players = state.players.filter(x => x.id !== playerId);
+      saveLocalOnly();
+      renderAll();
+      await firestoreRestFetch(`players/${encodeURIComponent(playerId)}`, 'DELETE');
+      showToast(`${p.name} removed.`);
     }
 
     function updatePlayerStatus(playerId, newStatus) {
@@ -2137,6 +2245,7 @@
                   ${p.status === 'approved' ? `<a href="${buildApprovalWhatsAppUrl(p)}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-navy-950 text-xs font-bold shadow flex items-center gap-1.5"><i class="fa-brands fa-whatsapp text-sm"></i>WhatsApp</a>` : ''}
                   ${p.status !== 'approved' ? `<button type="button" onclick="updatePlayerStatus('${p.id}', 'approved')" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-navy-950 text-xs font-bold shadow"><i class="fa-solid fa-check mr-1"></i>Verify &amp; Approve</button>` : ''}
                   ${p.status !== 'rejected' ? `<button type="button" onclick="updatePlayerStatus('${p.id}', 'rejected')" class="px-3.5 py-2 rounded-xl bg-crimson-500 hover:bg-crimson-600 text-white text-xs font-bold"><i class="fa-solid fa-xmark mr-1"></i>Reject</button>` : ''}
+                  <button type="button" onclick="deletePlayer('${p.id}')" title="Delete Player" class="px-2.5 py-2 rounded-xl bg-navy-800 hover:bg-crimson-600 border border-navy-700 text-slate-300 hover:text-white text-xs"><i class="fa-solid fa-trash"></i></button>
                 </div>
               </div>
 
@@ -2144,12 +2253,12 @@
               <div class="pt-3 border-t border-navy-800">
                 <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2"><i class="fa-solid fa-id-card mr-1.5 text-gold-400"></i>Uploaded Documents for Admin Verification (Click to Zoom)</div>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  ${docCard(p.id, 'aadhaarFront', 'Aadhaar Front', d.aadhaarFront)}
-                  ${docCard(p.id, 'aadhaarBack', 'Aadhaar Back', d.aadhaarBack)}
+                  ${docCard(p.id, d.aadhaar ? 'aadhaar' : 'aadhaarFront', 'Aadhaar Card', d.aadhaar || d.aadhaarFront)}
                   ${d.noVoterU19
                     ? docCard(p.id, 'madhyamikAdmit', 'Madhyamik Admit (U-19)', d.madhyamikAdmit)
                     : `${docCard(p.id, 'voterFront', 'Voter Card Front', d.voterFront)}${docCard(p.id, 'voterBack', 'Voter Card Back', d.voterBack)}`
                   }
+                  ${docCard(p.id, 'paymentScreenshot', 'Payment Screenshot', d.paymentScreenshot)}
                 </div>
               </div>
             </div>
@@ -2249,6 +2358,34 @@
         spmBox.innerHTML = `<img src="${state.heroSpmPhoto}" alt="Dr. Shyamaprasad Mukherjee" class="w-full h-full object-cover" />`;
       }
 
+      const hasQr = !!state.qrCode;
+      const adminQrPrev = document.getElementById('admin-qr-preview');
+      const btnRemoveQr = document.getElementById('btn-remove-qr');
+      const regQrSec = document.getElementById('reg-qr-section');
+      const regQrImg = document.getElementById('reg-qr-img');
+      const homeQrBox = document.getElementById('home-qr-box');
+      const homeQrImg = document.getElementById('home-qr-img');
+
+      if (adminQrPrev) {
+        adminQrPrev.innerHTML = hasQr
+          ? `<img src="${state.qrCode}" alt="QR Preview" class="w-full h-full object-contain bg-white p-1" />`
+          : `<i class="fa-solid fa-qrcode"></i>`;
+      }
+      if (btnRemoveQr) btnRemoveQr.classList.toggle('hidden', !hasQr);
+      if (regQrSec && regQrImg) {
+        regQrSec.classList.toggle('hidden', !hasQr);
+        if (hasQr) regQrImg.src = state.qrCode;
+      }
+      if (homeQrBox && homeQrImg) {
+        homeQrBox.classList.toggle('hidden', !hasQr);
+        if (hasQr) homeQrImg.src = state.qrCode;
+      }
+
+      const webInp = document.getElementById('admin-website-url');
+      if (webInp && document.activeElement !== webInp) {
+        webInp.value = state.websiteUrl || (window.location.href.startsWith('http') ? (window.location.origin + window.location.pathname) : '');
+      }
+
       renderPool();
       renderFranchises();
       renderAuction();
@@ -2257,8 +2394,12 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       loadState();
+      if (state.isAdmin && state.currentView === 'admin') {
+        switchView('admin');
+      } else {
+        renderAll();
+      }
       initFirestore();
-      renderAll();
     });
   </script>
 </body>
