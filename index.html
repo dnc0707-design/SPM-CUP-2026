@@ -72,6 +72,13 @@
       0%, 100% { opacity: 1; transform: scale(1); }
       50% { opacity: 0.6; transform: scale(1.08); }
     }
+    @keyframes flashLimit {
+      0%, 100% { background-color: rgba(225, 45, 57, 0.95); border-color: #F7C45F; box-shadow: 0 0 22px rgba(244, 176, 54, 0.55); transform: scale(1); }
+      50% { background-color: rgba(180, 20, 32, 0.95); border-color: #FFFFFF; box-shadow: 0 0 8px rgba(225, 45, 57, 0.3); transform: scale(1.01); }
+    }
+    .flash-limit-banner {
+      animation: flashLimit 1.3s ease-in-out infinite;
+    }
     @media print {
       body * { visibility: hidden; }
       #print-area, #print-area * { visibility: visible; }
@@ -207,8 +214,20 @@
         </div>
       </div>
 
+      <!-- Flashing 250 Registration Limit Heading -->
+      <div class="max-w-7xl mx-auto px-4 pt-8">
+        <div class="flash-limit-banner rounded-2xl border-2 px-5 py-3.5 text-center shadow-2xl">
+          <div class="font-oswald text-lg sm:text-2xl font-bold uppercase tracking-wider text-white flex flex-wrap items-center justify-center gap-2">
+            <i class="fa-solid fa-bolt text-gold-400"></i>
+            <span>HURRY UP! ONLY 250 PLAYER REGISTRATIONS WILL BE ACCEPTED</span>
+            <span id="home-slots-badge" class="px-3 py-0.5 rounded-full bg-navy-900/90 border border-gold-400 text-gold-400 text-sm sm:text-base font-bold">0 / 250 REGISTERED</span>
+            <i class="fa-solid fa-bolt text-gold-400"></i>
+          </div>
+        </div>
+      </div>
+
       <!-- Key Tournament Details Cards -->
-      <div class="max-w-7xl mx-auto px-4 py-10">
+      <div class="max-w-7xl mx-auto px-4 py-8">
         <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-10">
           <div class="navy-card rounded-2xl p-4 text-center">
             <div class="text-gold-400 text-xl mb-1"><i class="fa-solid fa-trophy"></i></div>
@@ -290,6 +309,20 @@
               </li>
             </ul>
           </div>
+        </div>
+
+        <!-- Published Approved Players Section on Home Page -->
+        <div class="mt-12">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+            <div>
+              <div class="text-xs font-bold uppercase tracking-widest text-gold-400">Official Verified Roster</div>
+              <h2 class="font-oswald text-3xl font-bold text-white uppercase tracking-wide">Approved Players (<span id="home-approved-count">0</span> / 250)</h2>
+            </div>
+            <button type="button" onclick="switchView('pool')" class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 border border-gold-500/40 text-gold-400 text-xs font-bold self-start sm:self-auto">
+              View Full Pool &amp; Filters <i class="fa-solid fa-arrow-right ml-1"></i>
+            </button>
+          </div>
+          <div id="home-approved-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></div>
         </div>
       </div>
     </section>
@@ -707,6 +740,56 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: WHATSAPP APPROVAL CONFIRMATION ==================== -->
+  <div id="modal-wa-approval" class="fixed inset-0 z-[68] hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="navy-card rounded-2xl max-w-md w-full p-6 border-2 border-emerald-500 shadow-2xl text-center relative">
+      <button type="button" onclick="closeWaApprovalModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white text-xl"><i class="fa-solid fa-xmark"></i></button>
+      <div class="w-14 h-14 rounded-full bg-emerald-500/20 border-2 border-emerald-400 text-emerald-400 flex items-center justify-center text-3xl mx-auto mb-3">
+        <i class="fa-brands fa-whatsapp"></i>
+      </div>
+      <h3 class="font-oswald text-2xl font-bold text-white uppercase">Player Approved!</h3>
+      <div class="inline-block px-3.5 py-1 rounded-full bg-gold-500 text-navy-950 font-oswald text-sm font-bold tracking-wider uppercase my-2">
+        OFFICIAL SR. NO: <span id="wa-modal-srno">001</span>
+      </div>
+      <p class="text-xs text-slate-300 mb-4">
+        <strong id="wa-modal-name" class="text-white"></strong> is now published on the website with Sr. No. <strong id="wa-modal-srno-inline" class="text-gold-400"></strong>. Click below to send their official WhatsApp confirmation message.
+      </p>
+      <div class="flex flex-col gap-2">
+        <a id="wa-modal-link" href="#" target="_blank" rel="noopener noreferrer" onclick="closeWaApprovalModal()" class="w-full py-3 rounded-xl font-bold text-sm bg-emerald-500 hover:bg-emerald-600 text-navy-950 flex items-center justify-center gap-2 shadow-lg transition">
+          <i class="fa-brands fa-whatsapp text-lg"></i> Send WhatsApp Confirmation Now
+        </a>
+        <button type="button" onclick="closeWaApprovalModal()" class="w-full py-2 rounded-xl text-xs font-semibold bg-navy-800 text-slate-300 hover:text-white">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: REGISTRATION SUCCESS ==================== -->
+  <div id="modal-reg-success" class="fixed inset-0 z-[65] hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="navy-card rounded-2xl max-w-md w-full p-6 border-2 border-emerald-500 shadow-2xl text-center relative">
+      <div class="w-16 h-16 rounded-full bg-emerald-500/20 border-2 border-emerald-400 text-emerald-400 flex items-center justify-center text-3xl mx-auto mb-4">
+        <i class="fa-solid fa-circle-check"></i>
+      </div>
+      <h3 class="font-oswald text-2xl font-bold text-white uppercase tracking-wide mb-1">Registration Submitted!</h3>
+      <div class="inline-block px-3 py-1 rounded-full bg-gold-500/20 border border-gold-500/40 text-gold-400 text-xs font-bold uppercase mb-3">
+        Pending for Admin Approval
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed mb-4">
+        Thank you, <strong id="success-player-name" class="text-white"></strong>! Your registration for the <strong class="text-gold-400">Dr. Shyamaprasad Mukherjee Cup - 2026</strong> has been received and is currently <strong class="text-white">pending verification</strong> by the Tournament Admin Committee.
+      </p>
+      <div class="bg-navy-900/90 border border-navy-700 rounded-xl p-3 text-left text-xs space-y-1.5 mb-4">
+        <div class="flex justify-between"><span class="text-slate-400">Registration ID:</span><span id="success-player-id" class="font-mono font-bold text-gold-400"></span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Resident Area:</span><span id="success-player-area" class="font-semibold text-white"></span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Playing Role:</span><span id="success-player-role" class="font-semibold text-white"></span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Database Sync:</span><span id="success-sync-status" class="font-bold"></span></div>
+      </div>
+      <button type="button" onclick="closeRegSuccessModal()" class="w-full py-2.5 rounded-xl font-bold text-sm gold-gradient text-navy-900 hover:brightness-105 transition">
+        Done
+      </button>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm px-4 py-3 rounded-xl bg-navy-800 border-2 border-gold-500 text-white text-sm font-semibold shadow-2xl flex items-center gap-2.5">
     <i id="toast-icon" class="fa-solid fa-circle-check text-gold-400"></i>
@@ -735,6 +818,7 @@
         fbApp = firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig);
         try { firebase.analytics(fbApp); } catch (e) {}
         db = firebase.firestore();
+        try { db.settings({ experimentalForceLongPolling: true, merge: true }); } catch (e) {}
         try { fbStorage = firebase.storage(); } catch (e) {}
         fbReady = true;
         if (badge) {
@@ -804,17 +888,39 @@
     }
 
     async function syncPlayerToFirebase(player) {
-      if (!db) return { ok: false, error: 'offline' };
+      if (!db) return { ok: false, error: 'Firebase SDK not initialized' };
       try {
-        const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 8000));
+        const cleanPlayer = JSON.parse(JSON.stringify(player));
+        const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout (check network/Firestore enabled)')), 12000));
         await Promise.race([
-          db.collection('players').doc(player.id).set(player, { merge: true }),
+          db.collection('players').doc(cleanPlayer.id).set(cleanPlayer, { merge: true }),
           timeout
         ]);
         return { ok: true };
       } catch (e) {
+        console.error('Firestore write error:', e);
         return { ok: false, error: (e && (e.code || e.message)) || 'unknown' };
       }
+    }
+
+    function openRegSuccessModal(player, syncRes) {
+      document.getElementById('success-player-name').textContent = player.name;
+      document.getElementById('success-player-id').textContent = player.id.toUpperCase();
+      document.getElementById('success-player-area').textContent = player.area;
+      document.getElementById('success-player-role').textContent = player.role;
+      const statusEl = document.getElementById('success-sync-status');
+      if (syncRes && syncRes.ok) {
+        statusEl.textContent = 'Saved to Firebase Cloud';
+        statusEl.className = 'font-bold text-emerald-400';
+      } else {
+        statusEl.textContent = 'Local Only (' + ((syncRes && syncRes.error) || 'offline') + ')';
+        statusEl.className = 'font-bold text-gold-400';
+      }
+      document.getElementById('modal-reg-success').classList.remove('hidden');
+    }
+
+    function closeRegSuccessModal() {
+      document.getElementById('modal-reg-success').classList.add('hidden');
     }
 
     async function syncSettingsToFirebase() {
@@ -836,6 +942,7 @@
     const BASE_PRICE = 500;
     const INITIAL_PURSE = 15000;
     const ENTRY_FEE = 5000;
+    const MAX_REGISTRATIONS = 250;
 
     const DEFAULT_FRANCHISES = [
       { id: 'f1', name: 'Santuri Strikers', owner: 'Anirban Mondal', purse: INITIAL_PURSE, feePaid: true },
@@ -853,12 +960,12 @@
     ];
 
     const DEFAULT_PLAYERS = [
-      { id: 'p1', name: 'Subham Chatterjee', father: 'Ashok Chatterjee', phone: '9832100111', dob: '2003-04-12', area: 'Raghunathpur Municipality', village: 'Ward 4', role: 'All-Rounder', style: 'RHB / Right-Arm Med', jersey: 'L', photo: '', status: 'approved', auctionStatus: 'available', soldTo: null, soldPrice: 0 },
-      { id: 'p2', name: 'Bikram Bauri', father: 'Madan Bauri', phone: '9832100222', dob: '2008-08-19', area: 'Santuri', village: 'Santuri Bazar', role: 'Batsman', style: 'Left-Hand Bat', jersey: 'M', photo: '', status: 'approved', auctionStatus: 'available', soldTo: null, soldPrice: 0 },
-      { id: 'p3', name: 'Rohan Mahato', father: 'Dilip Mahato', phone: '9832100333', dob: '2001-11-05', area: 'Neturia', village: 'Sarbari', role: 'Bowler', style: 'Right-Arm Fast', jersey: 'L', photo: '', status: 'approved', auctionStatus: 'available', soldTo: null, soldPrice: 0 },
-      { id: 'p4', name: 'Sourav Gorai', father: 'Kalyan Gorai', phone: '9832100444', dob: '2004-02-22', area: 'Raghunathpur-1', village: 'Ramchandrapur', role: 'Wicket-Keeper', style: 'RHB / WK', jersey: 'M', photo: '', status: 'approved', auctionStatus: 'available', soldTo: null, soldPrice: 0 },
-      { id: 'p5', name: 'Tushar Mondal', father: 'Haradhan Mondal', phone: '9832100555', dob: '2009-01-15', area: 'Santuri', village: 'Murulia', role: 'All-Rounder', style: 'RHB / Off-Spin', jersey: 'S', photo: '', status: 'pending', auctionStatus: 'available', soldTo: null, soldPrice: 0 },
-      { id: 'p6', name: 'Pritam Banerjee', father: 'Swapan Banerjee', phone: '9832100666', dob: '2002-07-30', area: 'Raghunathpur Municipality', village: 'Ward 9', role: 'Bowler', style: 'Left-Arm Spin', jersey: 'XL', photo: '', status: 'pending', auctionStatus: 'available', soldTo: null, soldPrice: 0 }
+      { id: 'p1', srNo: '001', name: 'Subham Chatterjee', father: 'Ashok Chatterjee', phone: '9832100111', dob: '2003-04-12', area: 'Raghunathpur Municipality', village: 'Ward 4', role: 'All-Rounder', style: 'RHB / Right-Arm Med', jersey: 'L', photo: '', status: 'approved', auctionStatus: 'available', soldTo: null, soldPrice: 0 },
+      { id: 'p2', srNo: '002', name: 'Bikram Bauri', father: 'Madan Bauri', phone: '9832100222', dob: '2008-08-19', area: 'Santuri', village: 'Santuri Bazar', role: 'Batsman', style: 'Left-Hand Bat', jersey: 'M', photo: '', status: 'approved', auctionStatus: 'available', soldTo: null, soldPrice: 0 },
+      { id: 'p3', srNo: '003', name: 'Rohan Mahato', father: 'Dilip Mahato', phone: '9832100333', dob: '2001-11-05', area: 'Neturia', village: 'Sarbari', role: 'Bowler', style: 'Right-Arm Fast', jersey: 'L', photo: '', status: 'approved', auctionStatus: 'available', soldTo: null, soldPrice: 0 },
+      { id: 'p4', srNo: '004', name: 'Sourav Gorai', father: 'Kalyan Gorai', phone: '9832100444', dob: '2004-02-22', area: 'Raghunathpur-1', village: 'Ramchandrapur', role: 'Wicket-Keeper', style: 'RHB / WK', jersey: 'M', photo: '', status: 'approved', auctionStatus: 'available', soldTo: null, soldPrice: 0 },
+      { id: 'p5', srNo: '', name: 'Tushar Mondal', father: 'Haradhan Mondal', phone: '9832100555', dob: '2009-01-15', area: 'Santuri', village: 'Murulia', role: 'All-Rounder', style: 'RHB / Off-Spin', jersey: 'S', photo: '', status: 'pending', auctionStatus: 'available', soldTo: null, soldPrice: 0 },
+      { id: 'p6', srNo: '', name: 'Pritam Banerjee', father: 'Swapan Banerjee', phone: '9832100666', dob: '2002-07-30', area: 'Raghunathpur Municipality', village: 'Ward 9', role: 'Bowler', style: 'Left-Arm Spin', jersey: 'XL', photo: '', status: 'pending', auctionStatus: 'available', soldTo: null, soldPrice: 0 }
     ];
 
     let state = {
@@ -1083,9 +1190,17 @@
       switchView('home');
     }
 
+    function getActiveRegistrationCount() {
+      return state.players.filter(p => p.status !== 'rejected').length;
+    }
+
     function openRegisterModal() {
       if (!state.regOpen && !state.isAdmin) {
         showToast('Player registration is currently closed by Admin.', true);
+        return;
+      }
+      if (getActiveRegistrationCount() >= MAX_REGISTRATIONS && !state.isAdmin) {
+        showToast('Registration Full! Maximum 250 player registrations reached.', true);
         return;
       }
       tempRegPhoto = '';
@@ -1109,13 +1224,17 @@
     }
 
     async function prepareDocForCloud(docObj) {
-      if (!docObj || !docObj.dataUrl) return docObj;
-      const compressed = await compressImageDataUrl(docObj.dataUrl, 500, 0.58);
-      return { name: docObj.name, dataUrl: compressed, type: docObj.type };
+      if (!docObj || !docObj.dataUrl) return null;
+      const compressed = await compressImageDataUrl(docObj.dataUrl, 420, 0.55);
+      return { name: docObj.name || 'document', dataUrl: compressed, type: docObj.type || 'image/jpeg' };
     }
 
     async function submitPlayerRegistration(e) {
       e.preventDefault();
+      if (getActiveRegistrationCount() >= MAX_REGISTRATIONS && !state.isAdmin) {
+        showToast('Registration Full! Only 250 player registrations are allowed.', true);
+        return;
+      }
       const area = document.getElementById('reg-area').value;
       const allowed = ['Santuri', 'Neturia', 'Raghunathpur-1', 'Raghunathpur Municipality'];
       if (!allowed.includes(area)) {
@@ -1172,12 +1291,11 @@
         const res = await syncPlayerToFirebase(newPlayer);
 
         closeRegisterModal();
+        openRegSuccessModal(newPlayer, res);
         if (res.ok) {
-          showToast('Registration saved to Firebase! Pending Admin approval.');
-        } else if (String(res.error).includes('permission')) {
-          showToast('Saved locally. Update Firestore Rules to allow writes to save online.', true);
+          showToast('Registration saved to Firebase! Pending for Admin approval.');
         } else {
-          showToast('Saved locally (Firebase offline/timeout). Pending Admin approval.');
+          showToast('Registration pending approval (Firebase: ' + res.error + ')', true);
         }
         renderAll();
       } catch (err) {
@@ -1205,8 +1323,79 @@
       const roleFilter = document.getElementById('pool-filter-role')?.value || 'ALL';
       const statusFilter = document.getElementById('pool-filter-status')?.value || 'ALL';
 
-      const approved = state.players.filter(p => p.status === 'approved');
+      const approved = state.players
+        .filter(p => p.status === 'approved')
+        .sort((a, b) => (parseInt(a.srNo || '999', 10) - parseInt(b.srNo || '999', 10)));
       document.getElementById('hero-pool-count').textContent = approved.length;
+      const homeCountEl = document.getElementById('home-approved-count');
+      if (homeCountEl) homeCountEl.textContent = approved.length;
+      const slotsBadge = document.getElementById('home-slots-badge');
+      if (slotsBadge) slotsBadge.textContent = `${getActiveRegistrationCount()} / ${MAX_REGISTRATIONS} REGISTERED`;
+
+      const buildProCard = (p, isPosterMode) => {
+        const u19 = isU19(p.dob);
+        const team = p.soldTo ? state.franchises.find(f => f.id === p.soldTo) : null;
+        const srBadge = `<span class="px-2.5 py-0.5 rounded-full bg-gold-500 text-navy-950 font-oswald text-xs font-bold tracking-wider">SR #${p.srNo || '001'}</span>`;
+        const avatar = p.photo
+          ? `<img src="${p.photo}" alt="${p.name}" class="w-24 h-24 rounded-full object-cover border-2 border-gold-500 shadow-lg mx-auto" />`
+          : `<div class="w-24 h-24 rounded-full bg-navy-700 border-2 border-gold-500 flex items-center justify-center mx-auto font-oswald text-3xl font-bold text-gold-400 shadow-lg">${p.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}</div>`;
+
+        if (isPosterMode) {
+          return `
+            <div class="poster-card rounded-2xl p-5 text-center relative overflow-hidden shadow-xl flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-3">
+                  ${srBadge}
+                  <span class="text-[10px] font-bold tracking-widest uppercase text-gold-400">SPM CUP 2026</span>
+                </div>
+                ${avatar}
+                <h3 class="font-oswald text-2xl font-bold text-white uppercase mt-3 leading-tight">${p.name}</h3>
+                <div class="text-xs text-gold-400 font-bold uppercase mt-0.5">${p.role} ${u19 ? '• U-19' : ''}</div>
+                <div class="mt-2.5 inline-block px-3 py-1 rounded-full bg-navy-900/90 border border-gold-500/40 text-xs text-slate-200">
+                  <i class="fa-solid fa-location-dot text-crimson-500 mr-1"></i>${p.area}${p.village ? ' • ' + p.village : ''}
+                </div>
+              </div>
+              <div class="mt-4 pt-3 border-t border-navy-700 space-y-2">
+                ${p.auctionStatus === 'sold' && team ? `<div class="text-xs font-bold text-emerald-400">SOLD TO ${team.name.toUpperCase()} (₹${p.soldPrice.toLocaleString('en-IN')})</div>` : ''}
+                <button type="button" onclick="downloadPlayerPoster('${p.id}')" class="w-full py-2 rounded-xl gold-gradient text-navy-950 font-bold text-xs shadow hover:brightness-105 transition flex items-center justify-center gap-1.5">
+                  <i class="fa-solid fa-download"></i> Download FB / Insta Card
+                </button>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="navy-card rounded-2xl p-5 flex flex-col justify-between hover:border-gold-500/70 transition shadow-lg">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-3">
+                ${srBadge}
+                <div class="flex items-center gap-1">
+                  ${u19 ? '<span class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-400 text-[10px] font-bold">U-19</span>' : ''}
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${p.auctionStatus === 'sold' ? 'bg-emerald-500/20 text-emerald-400' : p.auctionStatus === 'unsold' ? 'bg-crimson-500/20 text-crimson-500' : 'bg-gold-500/20 text-gold-400'}">${p.auctionStatus}</span>
+                </div>
+              </div>
+              ${avatar}
+              <h3 class="font-oswald text-xl font-bold text-white text-center uppercase mt-3">${p.name}</h3>
+              <p class="text-xs text-gold-400 text-center font-semibold">${p.role} • ${p.style}</p>
+              <div class="mt-3 space-y-1 text-xs text-slate-300 bg-navy-900/80 rounded-xl p-3">
+                <div><i class="fa-solid fa-location-dot text-crimson-500 mr-1.5"></i><strong class="text-white">${p.area}</strong> (${p.village})</div>
+                ${team ? `<div class="text-emerald-400 font-bold"><i class="fa-solid fa-shield mr-1.5"></i>${team.name} • ₹${p.soldPrice.toLocaleString('en-IN')}</div>` : ''}
+              </div>
+            </div>
+            <button type="button" onclick="downloadPlayerPoster('${p.id}')" class="mt-3.5 w-full py-2 rounded-xl bg-navy-800 hover:bg-gold-500 hover:text-navy-950 border border-gold-500/50 text-gold-400 font-bold text-xs transition flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-download"></i> Download Insta / FB Card
+            </button>
+          </div>
+        `;
+      };
+
+      const homeGrid = document.getElementById('home-approved-grid');
+      if (homeGrid) {
+        homeGrid.innerHTML = approved.length
+          ? approved.map(p => buildProCard(p, true)).join('')
+          : '<div class="col-span-full navy-card rounded-2xl p-8 text-center text-slate-400 text-sm">Approved players will appear here automatically after Admin verification.</div>';
+      }
 
       const filtered = approved.filter(p => {
         if (search && !p.name.toLowerCase().includes(search)) return false;
@@ -1222,48 +1411,7 @@
         return;
       }
 
-      container.innerHTML = filtered.map(p => {
-        const u19 = isU19(p.dob);
-        const team = p.soldTo ? state.franchises.find(f => f.id === p.soldTo) : null;
-        const avatar = p.photo
-          ? `<img src="${p.photo}" alt="${p.name}" class="w-20 h-20 rounded-full object-cover border-2 border-gold-500 mx-auto" />`
-          : `<div class="w-20 h-20 rounded-full bg-navy-700 border-2 border-gold-500 flex items-center justify-center mx-auto font-oswald text-2xl font-bold text-gold-400">${p.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}</div>`;
-
-        if (state.poolMode === 'poster') {
-          return `
-            <div class="poster-card rounded-2xl p-5 text-center relative overflow-hidden shadow-xl">
-              <div class="text-[10px] font-bold tracking-widest uppercase text-gold-400 mb-2">SPM CUP 2026 • OFFICIAL POOL</div>
-              ${avatar}
-              <h3 class="font-oswald text-xl font-bold text-white uppercase mt-3">${p.name}</h3>
-              <div class="text-xs text-gold-400 font-semibold">${p.role} ${u19 ? '• U-19' : ''}</div>
-              <div class="mt-2 inline-block px-2.5 py-0.5 rounded-full bg-navy-800 border border-navy-700 text-[11px] text-slate-200">${p.area}</div>
-              <div class="mt-3 pt-2 border-t border-navy-700 text-xs font-bold ${p.auctionStatus === 'sold' ? 'text-emerald-400' : 'text-slate-300'}">
-                ${p.auctionStatus === 'sold' && team ? `SOLD TO ${team.name.toUpperCase()} (₹${p.soldPrice.toLocaleString('en-IN')})` : p.auctionStatus.toUpperCase()}
-              </div>
-            </div>
-          `;
-        }
-
-        return `
-          <div class="navy-card rounded-2xl p-5 flex flex-col justify-between hover:border-gold-500/60 transition">
-            <div>
-              <div class="flex items-start justify-between gap-2 mb-3">
-                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${p.auctionStatus === 'sold' ? 'bg-emerald-500/20 text-emerald-400' : p.auctionStatus === 'unsold' ? 'bg-crimson-500/20 text-crimson-500' : 'bg-gold-500/20 text-gold-400'}">
-                  ${p.auctionStatus}
-                </span>
-                ${u19 ? '<span class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-400 text-[10px] font-bold">U-19</span>' : ''}
-              </div>
-              ${avatar}
-              <h3 class="font-oswald text-xl font-bold text-white text-center uppercase mt-3">${p.name}</h3>
-              <p class="text-xs text-gold-400 text-center font-semibold">${p.role} • ${p.style}</p>
-              <div class="mt-3 space-y-1 text-xs text-slate-300 bg-navy-900/70 rounded-xl p-3">
-                <div><i class="fa-solid fa-location-dot text-crimson-500 mr-1.5"></i> ${p.area} (${p.village})</div>
-                ${team ? `<div class="text-emerald-400 font-bold"><i class="fa-solid fa-shield mr-1.5"></i> ${team.name} • ₹${p.soldPrice.toLocaleString('en-IN')}</div>` : ''}
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
+      container.innerHTML = filtered.map(p => buildProCard(p, state.poolMode === 'poster')).join('');
     }
 
     function renderFranchises() {
@@ -1522,17 +1670,229 @@
       renderAdmin();
     }
 
+    function getNextSrNo() {
+      let maxNum = 0;
+      state.players.forEach(p => {
+        if (p.srNo) {
+          const n = parseInt(String(p.srNo), 10);
+          if (!isNaN(n) && n > maxNum) maxNum = n;
+        }
+      });
+      return String(maxNum + 1).padStart(3, '0');
+    }
+
+    function buildApprovalWhatsAppUrl(p) {
+      const digits = String(p.phone || '').replace(/\D/g, '');
+      const fullPhone = digits.length === 10 ? '91' + digits : digits;
+      const sr = p.srNo || '001';
+      const msg = [
+        `🏏 *DR. SHYAMAPRASAD MUKHERJEE CUP - 2026* 🏏`,
+        ``,
+        `Congratulations *${p.name}*! 🎉`,
+        `Your player registration has been *APPROVED* for the official auction pool.`,
+        ``,
+        `✅ *Official Sr. No:* ${sr}`,
+        `👤 *Role:* ${p.role}`,
+        `📍 *Place:* ${p.area} (${p.village})`,
+        `📅 *Tournament Dates:* 22–26 January 2026`,
+        `🏟️ *Venue:* Ramchandrapur Annadamela Math, Raghunathpur Bidhansabha`,
+        ``,
+        `Your official player card is now live on the tournament website — visit to download your Insta/FB Player Poster! 🏆`
+      ].join('\n');
+      return `https://wa.me/${fullPhone}?text=${encodeURIComponent(msg)}`;
+    }
+
+    function openWaApprovalModal(p) {
+      const sr = p.srNo || '001';
+      document.getElementById('wa-modal-srno').textContent = sr;
+      document.getElementById('wa-modal-srno-inline').textContent = sr;
+      document.getElementById('wa-modal-name').textContent = p.name;
+      document.getElementById('wa-modal-link').href = buildApprovalWhatsAppUrl(p);
+      document.getElementById('modal-wa-approval').classList.remove('hidden');
+    }
+
+    function closeWaApprovalModal() {
+      document.getElementById('modal-wa-approval').classList.add('hidden');
+    }
+
     function updatePlayerStatus(playerId, newStatus) {
       const p = state.players.find(x => x.id === playerId);
       if (!p) return;
       p.status = newStatus;
-      if (newStatus === 'approved' && !state.activePlayerId) {
-        state.activePlayerId = p.id;
+      if (newStatus === 'approved') {
+        if (!p.srNo) p.srNo = getNextSrNo();
+        if (!state.activePlayerId) state.activePlayerId = p.id;
       }
       saveState();
       syncPlayerToFirebase(p);
       renderAll();
-      showToast(`${p.name} marked as ${newStatus.toUpperCase()}.`);
+      if (newStatus === 'approved') {
+        showToast(`${p.name} APPROVED with Sr. No. ${p.srNo}!`);
+        openWaApprovalModal(p);
+      } else {
+        showToast(`${p.name} marked as ${newStatus.toUpperCase()}.`);
+      }
+    }
+
+    function loadImgAsync(src) {
+      return new Promise(resolve => {
+        if (!src) { resolve(null); return; }
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    async function downloadPlayerPoster(playerId) {
+      const p = state.players.find(x => x.id === playerId);
+      if (!p) return;
+      showToast('Generating HD Insta/FB Player Card...');
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 1080;
+      canvas.height = 1350;
+      const ctx = canvas.getContext('2d');
+
+      // Background deep navy radial gradient
+      const bg = ctx.createRadialGradient(540, 380, 80, 540, 675, 920);
+      bg.addColorStop(0, '#1C335E');
+      bg.addColorStop(0.55, '#0B1426');
+      bg.addColorStop(1, '#050A14');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 1080, 1350);
+
+      // Decorative diagonal accent stripes
+      ctx.save();
+      ctx.fillStyle = 'rgba(244, 176, 54, 0.06)';
+      ctx.beginPath();
+      ctx.moveTo(0, 0); ctx.lineTo(1080, 0); ctx.lineTo(1080, 260); ctx.lineTo(0, 420);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+
+      // Double gold border frame
+      ctx.strokeStyle = '#F4B036';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(28, 28, 1024, 1294);
+      ctx.strokeStyle = 'rgba(244, 176, 54, 0.35)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(46, 46, 988, 1258);
+
+      // Top crimson ribbon
+      ctx.fillStyle = '#E12D39';
+      ctx.fillRect(46, 46, 988, 72);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 28px Montserrat, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('OFFICIAL APPROVED PLAYER  •  AUCTION POOL 2026', 540, 92);
+
+      // Tournament Crest (from navbar img)
+      const crestEl = document.querySelector('header img');
+      const crestImg = crestEl ? await loadImgAsync(crestEl.src) : null;
+      if (crestImg) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(140, 200, 56, 0, Math.PI * 2);
+        ctx.closePath(); ctx.clip();
+        ctx.drawImage(crestImg, 84, 144, 112, 112);
+        ctx.restore();
+        ctx.strokeStyle = '#F4B036';
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(140, 200, 56, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      // Tournament Title
+      ctx.fillStyle = '#F7C45F';
+      ctx.font = 'bold 42px Oswald, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('DR. SHYAMAPRASAD MUKHERJEE', 565, 190);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 34px Oswald, sans-serif';
+      ctx.fillText('CUP - 2026  •  12-TEAM FRANCHISE LEAGUE', 565, 236);
+
+      // SR NO Gold Pill Badge
+      const srText = 'SR. NO: ' + (p.srNo || '001');
+      ctx.fillStyle = '#F4B036';
+      ctx.beginPath();
+      ctx.roundRect(380, 278, 320, 62, 31);
+      ctx.fill();
+      ctx.fillStyle = '#0B1426';
+      ctx.font = 'bold 36px Oswald, sans-serif';
+      ctx.fillText(srText, 540, 322);
+
+      // Player Photo Frame (Center Circle)
+      const cx = 540, cy = 585, radius = 210;
+      const glow = ctx.createRadialGradient(cx, cy, 170, cx, cy, 260);
+      glow.addColorStop(0, 'rgba(244, 176, 54, 0.45)');
+      glow.addColorStop(1, 'rgba(244, 176, 54, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(cx, cy, 260, 0, Math.PI * 2); ctx.fill();
+
+      const pImg = await loadImgAsync(p.photo);
+      ctx.save();
+      ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.closePath(); ctx.clip();
+      if (pImg) {
+        const scale = Math.max((radius * 2) / pImg.width, (radius * 2) / pImg.height);
+        const dw = pImg.width * scale, dh = pImg.height * scale;
+        ctx.drawImage(pImg, cx - dw / 2, cy - dh / 2, dw, dh);
+      } else {
+        ctx.fillStyle = '#132342';
+        ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+        ctx.fillStyle = '#F7C45F';
+        ctx.font = 'bold 130px Oswald, sans-serif';
+        ctx.textAlign = 'center';
+        const initials = p.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
+        ctx.fillText(initials, cx, cy + 45);
+      }
+      ctx.restore();
+      ctx.strokeStyle = '#F4B036';
+      ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.stroke();
+
+      // Player Name
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 68px Oswald, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(p.name.toUpperCase(), 540, 885, 940);
+
+      // Playing Role & Style
+      ctx.fillStyle = '#F7C45F';
+      ctx.font = 'bold 34px Montserrat, sans-serif';
+      ctx.fillText((p.role + (isU19(p.dob) ? '  •  U-19' : '')).toUpperCase(), 540, 942);
+
+      // Place Details Card
+      ctx.fillStyle = 'rgba(19, 35, 66, 0.92)';
+      ctx.strokeStyle = 'rgba(244, 176, 54, 0.5)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(110, 980, 860, 115, 22);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = 'bold 22px Montserrat, sans-serif';
+      ctx.fillText('RESIDENT PLACE', 540, 1020);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 34px Montserrat, sans-serif';
+      ctx.fillText(`${p.area.toUpperCase()}  •  ${(p.village || '').toUpperCase()}`, 540, 1068, 800);
+
+      // Footer Details
+      ctx.fillStyle = '#132342';
+      ctx.fillRect(46, 1145, 988, 159);
+      ctx.fillStyle = '#F7C45F';
+      ctx.font = 'bold 28px Oswald, sans-serif';
+      ctx.fillText('22 – 26 JANUARY 2026  |  RAMCHANDRAPUR ANNADAMELA MATH', 540, 1200);
+      ctx.fillStyle = '#CBD5E1';
+      ctx.font = '600 23px Montserrat, sans-serif';
+      ctx.fillText('RAGHUNATHPUR BIDHANSABHA  •  WINNER ₹60,000  |  RUNNER-UP ₹50,000', 540, 1252);
+
+      const link = document.createElement('a');
+      const safeName = p.name.replace(/[^a-zA-Z0-9]+/g, '_');
+      link.download = `SPM_Cup_2026_SR${p.srNo || '001'}_${safeName}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast(`Player Poster downloaded for ${p.name}!`);
     }
 
     function updateFranchiseField(id, field, value) {
@@ -1623,6 +1983,7 @@
                   }
                   <div class="space-y-1">
                     <div class="flex flex-wrap items-center gap-2">
+                      ${p.srNo ? `<span class="px-2 py-0.5 rounded bg-gold-500 text-navy-950 font-oswald text-xs font-bold">SR #${p.srNo}</span>` : ''}
                       <span class="font-oswald text-lg font-bold text-white uppercase">${p.name}</span>
                       <span class="px-2 py-0.5 rounded bg-gold-500/20 text-gold-400 text-[10px] font-bold uppercase">${p.role}</span>
                       ${u19 ? '<span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-400 text-[10px] font-bold">U-19</span>' : ''}
@@ -1638,7 +1999,8 @@
                   </div>
                 </div>
 
-                <div class="flex items-center gap-2 flex-shrink-0">
+                <div class="flex flex-wrap items-center gap-2 flex-shrink-0">
+                  ${p.status === 'approved' ? `<a href="${buildApprovalWhatsAppUrl(p)}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-navy-950 text-xs font-bold shadow flex items-center gap-1.5"><i class="fa-brands fa-whatsapp text-sm"></i>WhatsApp</a>` : ''}
                   ${p.status !== 'approved' ? `<button type="button" onclick="updatePlayerStatus('${p.id}', 'approved')" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-navy-950 text-xs font-bold shadow"><i class="fa-solid fa-check mr-1"></i>Verify &amp; Approve</button>` : ''}
                   ${p.status !== 'rejected' ? `<button type="button" onclick="updatePlayerStatus('${p.id}', 'rejected')" class="px-3.5 py-2 rounded-xl bg-crimson-500 hover:bg-crimson-600 text-white text-xs font-bold"><i class="fa-solid fa-xmark mr-1"></i>Reject</button>` : ''}
                 </div>
