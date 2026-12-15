@@ -356,18 +356,28 @@
           </div>
         </div>
 
-        <!-- Published Approved Players Section on Home Page -->
-        <div class="mt-12">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-            <div>
-              <div class="text-xs font-bold uppercase tracking-widest text-gold-400">Official Verified Roster</div>
-              <h2 class="font-oswald text-3xl font-bold text-white uppercase tracking-wide">Approved Players (<span id="home-approved-count">0</span> / 250)</h2>
+        <!-- Compact Click-to-Load Approved Players Box (keeps Home Page ultra-fast) -->
+        <div class="mt-8">
+          <div class="navy-card rounded-2xl p-4 sm:p-5 border border-gold-500/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-xl bg-gold-500/15 border border-gold-500/40 flex items-center justify-center text-gold-400 text-xl flex-shrink-0">
+                <i class="fa-solid fa-users-viewfinder"></i>
+              </div>
+              <div>
+                <div class="text-[11px] font-bold uppercase tracking-widest text-gold-400">Official Verified Roster</div>
+                <h2 class="font-oswald text-xl sm:text-2xl font-bold text-white uppercase tracking-wide">Approved Players (<span id="home-approved-count">0</span> / 250)</h2>
+              </div>
             </div>
-            <button type="button" onclick="switchView('pool')" class="px-4 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 border border-gold-500/40 text-gold-400 text-xs font-bold self-start sm:self-auto">
-              View Full Pool &amp; Filters <i class="fa-solid fa-arrow-right ml-1"></i>
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="btn-toggle-home-approved" onclick="toggleHomeApprovedList()" class="px-4 py-2.5 rounded-xl gold-gradient text-navy-950 text-xs font-bold shadow hover:brightness-105 transition flex items-center gap-1.5">
+                <i class="fa-solid fa-eye"></i> <span id="btn-toggle-home-approved-text">Click to Load Approved Players</span>
+              </button>
+              <button type="button" onclick="switchView('pool')" class="px-3.5 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 border border-navy-700 text-slate-200 text-xs font-semibold">
+                Full Pool &amp; Search <i class="fa-solid fa-arrow-right ml-1"></i>
+              </button>
+            </div>
           </div>
-          <div id="home-approved-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></div>
+          <div id="home-approved-grid" class="hidden mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></div>
         </div>
       </div>
     </section>
@@ -394,7 +404,7 @@
 
       <!-- Filters -->
       <div class="navy-card rounded-2xl p-4 mb-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <input type="text" id="pool-search" oninput="renderPool()" placeholder="Search player name..." class="w-full px-3.5 py-2.5 rounded-xl bg-navy-900 border border-navy-700 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-gold-500" />
+        <input type="text" id="pool-search" oninput="debouncedRenderPool()" placeholder="Search player name..." class="w-full px-3.5 py-2.5 rounded-xl bg-navy-900 border border-navy-700 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-gold-500" />
         <select id="pool-filter-area" onchange="renderPool()" class="w-full px-3.5 py-2.5 rounded-xl bg-navy-900 border border-navy-700 text-sm text-white focus:outline-none focus:border-gold-500">
           <option value="ALL">All Eligible Areas</option>
           <option value="Santuri">Santuri</option>
@@ -482,6 +492,9 @@
           <h2 class="font-oswald text-3xl font-bold text-white uppercase">Master Admin Dashboard</h2>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="loadFromFirestore().then(()=>showToast('Synced latest players from Firestore!'))" class="px-3.5 py-2 rounded-xl bg-navy-800 border border-emerald-500/50 text-emerald-400 text-sm font-semibold hover:bg-navy-700 transition">
+            <i class="fa-solid fa-rotate mr-1"></i> Refresh
+          </button>
           <button type="button" onclick="toggleOtherAdminMenus()" class="px-4 py-2 rounded-xl bg-navy-800 border border-gold-500/50 text-gold-400 text-sm font-semibold hover:bg-navy-700 transition">
             <i class="fa-solid fa-sliders mr-1.5"></i> Other Admin Menus <i id="other-menu-chevron" class="fa-solid fa-chevron-down ml-1"></i>
           </button>
@@ -676,14 +689,21 @@
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-gold-400 mb-1">Player Photo *</label>
-          <input type="file" id="reg-photo" accept="image/*" required onchange="previewRegPhoto(event)" class="w-full text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-navy-700 file:text-gold-400 file:font-semibold" />
+          <label class="block text-xs font-semibold text-gold-400 mb-1">Player Photo (Only JPEG / PNG — Crop Supported) *</label>
+          <input type="file" id="reg-photo" accept="image/jpeg,image/png" required onchange="previewRegPhoto(event)" class="w-full text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-navy-700 file:text-gold-400 file:font-semibold" />
+          <div id="reg-photo-preview-row" class="hidden mt-2 flex items-center gap-3 bg-navy-900/80 border border-gold-500/40 rounded-xl p-2">
+            <img id="reg-photo-thumb" src="" alt="Cropped Player Photo" class="w-12 h-12 rounded-lg object-cover border border-gold-400" />
+            <div class="flex-1 text-[11px] text-emerald-400 font-semibold">Photo ready for player card</div>
+            <button type="button" onclick="reopenPhotoCropper()" class="px-2.5 py-1 rounded-lg bg-navy-700 hover:bg-gold-500 hover:text-navy-950 text-gold-400 text-[11px] font-bold transition">
+              <i class="fa-solid fa-crop-simple mr-1"></i>Re-Crop
+            </button>
+          </div>
         </div>
 
         <!-- Aadhaar Card (for ID Verification) - Single Upload Box -->
         <div class="pt-1">
-          <label class="block text-xs font-semibold text-gold-400 mb-1">Aadhaar Card (for ID Verification) *</label>
-          <input type="file" id="reg-aadhaar" accept="image/*,.pdf" required onchange="handleDocFile(event, 'aadhaar')" class="w-full text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:bg-navy-700 file:text-gold-400 file:font-semibold" />
+          <label class="block text-xs font-semibold text-gold-400 mb-1">Aadhaar Card (for ID Verification • Only JPEG / PNG) *</label>
+          <input type="file" id="reg-aadhaar" accept="image/jpeg,image/png" required onchange="handleDocFile(event, 'aadhaar')" class="w-full text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:bg-navy-700 file:text-gold-400 file:font-semibold" />
         </div>
 
         <!-- U-19 Voter Card Not Created Toggle (shown when U-19) -->
@@ -697,19 +717,19 @@
         <!-- Voter Card Front & Back -->
         <div id="voter-card-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-gold-400 mb-1">Voter Card (Front) *</label>
-            <input type="file" id="reg-voter-front" accept="image/*,.pdf" required onchange="handleDocFile(event, 'voterFront')" class="w-full text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:bg-navy-700 file:text-gold-400 file:font-semibold" />
+            <label class="block text-xs font-semibold text-gold-400 mb-1">Voter Card (Front • Only JPEG / PNG) *</label>
+            <input type="file" id="reg-voter-front" accept="image/jpeg,image/png" required onchange="handleDocFile(event, 'voterFront')" class="w-full text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:bg-navy-700 file:text-gold-400 file:font-semibold" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-gold-400 mb-1">Voter Card (Back) *</label>
-            <input type="file" id="reg-voter-back" accept="image/*,.pdf" required onchange="handleDocFile(event, 'voterBack')" class="w-full text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:bg-navy-700 file:text-gold-400 file:font-semibold" />
+            <label class="block text-xs font-semibold text-gold-400 mb-1">Voter Card (Back • Only JPEG / PNG) *</label>
+            <input type="file" id="reg-voter-back" accept="image/jpeg,image/png" required onchange="handleDocFile(event, 'voterBack')" class="w-full text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:bg-navy-700 file:text-gold-400 file:font-semibold" />
           </div>
         </div>
 
         <!-- Madhyamik Admit Card (replaces Voter Card when U-19 & Voter Card not created) -->
         <div id="madhyamik-field" class="hidden">
-          <label class="block text-xs font-semibold text-sky-400 mb-1">Madhyamik Admit Card (In place of Voter Card) *</label>
-          <input type="file" id="reg-madhyamik" accept="image/*,.pdf" onchange="handleDocFile(event, 'madhyamikAdmit')" class="w-full text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:bg-navy-700 file:text-sky-400 file:font-semibold" />
+          <label class="block text-xs font-semibold text-sky-400 mb-1">Madhyamik Admit Card (In place of Voter Card • Only JPEG / PNG) *</label>
+          <input type="file" id="reg-madhyamik" accept="image/jpeg,image/png" onchange="handleDocFile(event, 'madhyamikAdmit')" class="w-full text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:bg-navy-700 file:text-sky-400 file:font-semibold" />
         </div>
 
         <!-- Official Payment QR Code (shown automatically when uploaded in Admin) -->
@@ -723,8 +743,8 @@
 
         <!-- Payment Screenshot - Single Upload Box -->
         <div>
-          <label class="block text-xs font-semibold text-emerald-400 mb-1">Payment Screenshot (₹100 Registration Fee) *</label>
-          <input type="file" id="reg-payment" accept="image/*,.pdf" required onchange="handleDocFile(event, 'paymentScreenshot')" class="w-full text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:bg-navy-700 file:text-emerald-400 file:font-semibold" />
+          <label class="block text-xs font-semibold text-emerald-400 mb-1">Payment Screenshot (₹100 Reg Fee • Only JPEG / PNG) *</label>
+          <input type="file" id="reg-payment" accept="image/jpeg,image/png" required onchange="handleDocFile(event, 'paymentScreenshot')" class="w-full text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:bg-navy-700 file:text-emerald-400 file:font-semibold" />
         </div>
 
         <!-- ID Upload Disclaimer & Consent Notice -->
@@ -883,6 +903,31 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: PLAYER PHOTO CROPPER ==================== -->
+  <div id="modal-photo-crop" class="fixed inset-0 z-[75] hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="navy-card rounded-2xl max-w-sm w-full p-5 border-2 border-gold-500 shadow-2xl text-center">
+      <div class="flex items-center justify-between mb-3">
+        <h4 class="font-oswald text-xl font-bold text-gold-400 uppercase"><i class="fa-solid fa-crop-simple mr-1.5"></i>Crop Player Photo</h4>
+        <button type="button" onclick="closePhotoCropModal()" class="text-slate-400 hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p class="text-[11px] text-slate-300 mb-3">Drag the photo to center your face and use the slider to zoom.</p>
+      <div class="relative mx-auto w-[280px] h-[280px] rounded-2xl overflow-hidden border-2 border-gold-400 bg-navy-950 touch-none cursor-grab active:cursor-grabbing">
+        <canvas id="crop-canvas" width="280" height="280" class="w-full h-full block"></canvas>
+      </div>
+      <div class="mt-4 flex items-center gap-3 px-1">
+        <i class="fa-solid fa-magnifying-glass-minus text-slate-400 text-xs"></i>
+        <input type="range" id="crop-zoom" min="1" max="3" step="0.02" value="1" oninput="updateCropZoom(this.value)" class="flex-1 accent-gold-500" />
+        <i class="fa-solid fa-magnifying-glass-plus text-gold-400 text-xs"></i>
+      </div>
+      <div class="mt-4 flex gap-2">
+        <button type="button" onclick="resetCropPosition()" class="px-3 py-2 rounded-xl bg-navy-800 border border-navy-700 text-xs font-semibold text-slate-300 hover:text-white">Reset</button>
+        <button type="button" onclick="applyPhotoCrop()" class="flex-1 py-2.5 rounded-xl gold-gradient text-navy-950 font-bold text-xs uppercase shadow-lg hover:brightness-105">
+          <i class="fa-solid fa-check mr-1"></i> Apply Crop
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm px-4 py-3 rounded-xl bg-navy-800 border-2 border-gold-500 text-white text-sm font-semibold shadow-2xl flex items-center gap-2.5">
     <i id="toast-icon" class="fa-solid fa-circle-check text-gold-400"></i>
@@ -890,8 +935,17 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'spm_cup_2026_state_v1';
+    const STORAGE_KEY = 'spm_cup_2026_state_v2';
     const ADMIN_SESSION_KEY = 'spm_cup_2026_admin_logged_in';
+    const QR_STORAGE_KEY = 'spm_cup_2026_qr_code';
+    const DEFAULT_WEBSITE_URL = 'https://dnc0707-design.github.io/SPM-CUP-2026/';
+    const DUMMY_IDS = new Set(['p1', 'p2', 'p3', 'p4', 'p5', 'p6']);
+    let poolVisibleLimit = 24;
+    let homeVisibleLimit = 12;
+    let homeApprovedExpanded = false;
+    let adminVisibleLimit = 25;
+    let isSubmittingPlayer = false;
+    let poolSearchTimer = null;
 
     // Firebase Cloud Firestore Configuration (spc-cup-2026)
     const firebaseConfig = {
@@ -919,7 +973,7 @@
       }
     }
 
-    async function firestoreRestFetch(path, method = 'GET', bodyObj = null) {
+    async function firestoreRestFetch(path, method = 'GET', bodyObj = null, attempt = 0) {
       const sep = path.includes('?') ? '&' : '?';
       const url = `${FIRESTORE_BASE}/${path}${sep}key=${encodeURIComponent(firebaseConfig.apiKey)}`;
       const opts = { method, headers: { 'Content-Type': 'application/json' } };
@@ -931,12 +985,20 @@
         clearTimeout(timer);
         const data = await resp.json().catch(() => ({}));
         if (!resp.ok) {
+          if ((resp.status === 429 || resp.status >= 500) && attempt < 2) {
+            await new Promise(r => setTimeout(r, 600 + Math.random() * 800));
+            return firestoreRestFetch(path, method, bodyObj, attempt + 1);
+          }
           const msg = (data && data.error && (data.error.status || data.error.message)) || ('HTTP ' + resp.status);
           return { ok: false, error: msg };
         }
         return { ok: true, data };
       } catch (e) {
         clearTimeout(timer);
+        if (attempt < 1 && e.name !== 'AbortError') {
+          await new Promise(r => setTimeout(r, 700));
+          return firestoreRestFetch(path, method, bodyObj, attempt + 1);
+        }
         return { ok: false, error: e.name === 'AbortError' ? 'network-timeout' : (e.message || 'network-error') };
       }
     }
@@ -952,28 +1014,25 @@
     }
 
     async function loadFromFirestore() {
-      const [pRes, sRes] = await Promise.all([
+      const [pRes, sRes, qRes] = await Promise.all([
         firestoreRestFetch('players?pageSize=300', 'GET'),
-        firestoreRestFetch('settings/tournament', 'GET')
+        firestoreRestFetch('settings/tournament', 'GET'),
+        firestoreRestFetch('settings/qr_code', 'GET')
       ]);
 
       if (pRes.ok) {
         fbReady = true;
         setFirestoreBadge(true, 'Firestore: Connected (spc-cup-2026)');
         const docs = (pRes.data && pRes.data.documents) || [];
-        if (docs.length) {
-          const remotePlayers = docs.map(doc => {
-            try {
-              if (doc.fields && doc.fields.payload && doc.fields.payload.stringValue) {
-                return JSON.parse(doc.fields.payload.stringValue);
-              }
-            } catch (e) {}
-            return null;
-          }).filter(Boolean).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-          if (remotePlayers.length) {
-            state.players = remotePlayers;
-          }
-        }
+        const remotePlayers = docs.map(doc => {
+          try {
+            if (doc.fields && doc.fields.payload && doc.fields.payload.stringValue) {
+              return JSON.parse(doc.fields.payload.stringValue);
+            }
+          } catch (e) {}
+          return null;
+        }).filter(p => p && !DUMMY_IDS.has(p.id)).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        state.players = remotePlayers;
       } else {
         fbReady = false;
         setFirestoreBadge(false, 'Firestore: ' + pRes.error);
@@ -984,9 +1043,9 @@
           const d = JSON.parse(sRes.data.fields.payload.stringValue);
           if (typeof d.regOpen === 'boolean') state.regOpen = d.regOpen;
           if (typeof d.showLiveAuction === 'boolean') state.showLiveAuction = d.showLiveAuction;
-          if (typeof d.heroSpmPhoto === 'string') state.heroSpmPhoto = d.heroSpmPhoto;
-          if (typeof d.qrCode === 'string') state.qrCode = d.qrCode;
-          if (typeof d.websiteUrl === 'string') state.websiteUrl = d.websiteUrl;
+          if (typeof d.heroSpmPhoto === 'string' && d.heroSpmPhoto) state.heroSpmPhoto = d.heroSpmPhoto;
+          if (typeof d.qrCode === 'string' && d.qrCode && !state.qrCode) state.qrCode = d.qrCode;
+          if (typeof d.websiteUrl === 'string' && d.websiteUrl) state.websiteUrl = d.websiteUrl;
           if (Array.isArray(d.franchises) && d.franchises.length) state.franchises = d.franchises;
           if (typeof d.auctionRound === 'number') state.auctionRound = d.auctionRound;
           if (typeof d.waitingMode === 'boolean') state.waitingMode = d.waitingMode;
@@ -994,6 +1053,14 @@
           if (typeof d.currentBid === 'number') state.currentBid = d.currentBid;
           if (d.leadingFranchiseId !== undefined) state.leadingFranchiseId = d.leadingFranchiseId;
         } catch (e) {}
+      }
+
+      if (qRes && qRes.ok && qRes.data && qRes.data.fields && qRes.data.fields.qrCode) {
+        const remoteQr = qRes.data.fields.qrCode.stringValue || '';
+        if (remoteQr) {
+          state.qrCode = remoteQr;
+          try { localStorage.setItem(QR_STORAGE_KEY, remoteQr); } catch (e) {}
+        }
       }
 
       saveLocalOnly();
@@ -1187,14 +1254,7 @@
       { id: 'f12', name: 'Neturia Rising Stars', owner: 'Subrata Karmakar', purse: INITIAL_PURSE, feePaid: true }
     ];
 
-    const DEFAULT_PLAYERS = [
-      { id: 'p1', srNo: '001', name: 'Subham Chatterjee', father: 'Ashok Chatterjee', phone: '9832100111', dob: '2003-04-12', area: 'Raghunathpur Municipality', village: 'Ward 4', role: 'All-Rounder', style: 'RHB / Right-Arm Med', jersey: 'L', photo: '', status: 'approved', auctionStatus: 'available', soldTo: null, soldPrice: 0 },
-      { id: 'p2', srNo: '002', name: 'Bikram Bauri', father: 'Madan Bauri', phone: '9832100222', dob: '2008-08-19', area: 'Santuri', village: 'Santuri Bazar', role: 'Batsman', style: 'Left-Hand Bat', jersey: 'M', photo: '', status: 'approved', auctionStatus: 'available', soldTo: null, soldPrice: 0 },
-      { id: 'p3', srNo: '003', name: 'Rohan Mahato', father: 'Dilip Mahato', phone: '9832100333', dob: '2001-11-05', area: 'Neturia', village: 'Sarbari', role: 'Bowler', style: 'Right-Arm Fast', jersey: 'L', photo: '', status: 'approved', auctionStatus: 'available', soldTo: null, soldPrice: 0 },
-      { id: 'p4', srNo: '004', name: 'Sourav Gorai', father: 'Kalyan Gorai', phone: '9832100444', dob: '2004-02-22', area: 'Raghunathpur-1', village: 'Ramchandrapur', role: 'Wicket-Keeper', style: 'RHB / WK', jersey: 'M', photo: '', status: 'approved', auctionStatus: 'available', soldTo: null, soldPrice: 0 },
-      { id: 'p5', srNo: '', name: 'Tushar Mondal', father: 'Haradhan Mondal', phone: '9832100555', dob: '2009-01-15', area: 'Santuri', village: 'Murulia', role: 'All-Rounder', style: 'RHB / Off-Spin', jersey: 'S', photo: '', status: 'pending', auctionStatus: 'available', soldTo: null, soldPrice: 0 },
-      { id: 'p6', srNo: '', name: 'Pritam Banerjee', father: 'Swapan Banerjee', phone: '9832100666', dob: '2002-07-30', area: 'Raghunathpur Municipality', village: 'Ward 9', role: 'Bowler', style: 'Left-Arm Spin', jersey: 'XL', photo: '', status: 'pending', auctionStatus: 'available', soldTo: null, soldPrice: 0 }
-    ];
+    const DEFAULT_PLAYERS = [];
 
     let state = {
       isAdmin: false,
@@ -1202,13 +1262,13 @@
       showLiveAuction: false,
       heroSpmPhoto: '',
       qrCode: '',
-      websiteUrl: '',
+      websiteUrl: DEFAULT_WEBSITE_URL,
       currentView: 'home',
       poolMode: 'grid',
       adminTab: 'pending',
       auctionRound: 1,
       waitingMode: false,
-      activePlayerId: 'p1',
+      activePlayerId: null,
       currentBid: BASE_PRICE,
       leadingFranchiseId: null,
       bidIncrement: 500,
@@ -1225,16 +1285,35 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           state = { ...state, ...parsed };
+          state.players = (state.players || []).filter(p => p && !DUMMY_IDS.has(p.id));
         }
+        if (!state.websiteUrl) state.websiteUrl = DEFAULT_WEBSITE_URL;
         if (localStorage.getItem(ADMIN_SESSION_KEY) === '1') {
           state.isAdmin = true;
         }
+        const savedQr = localStorage.getItem(QR_STORAGE_KEY);
+        if (savedQr) state.qrCode = savedQr;
       } catch (e) {}
     }
 
     function saveLocalOnly() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const slimCache = {
+          ...state,
+          players: (state.players || []).map(p => ({
+            ...p,
+            photo: (p.photo && p.photo.length > 50000) ? '' : p.photo,
+            docs: p.docs ? {
+              noVoterU19: !!p.docs.noVoterU19,
+              aadhaar: p.docs.aadhaar ? { name: p.docs.aadhaar.name, storedInCloud: true } : null,
+              voterFront: p.docs.voterFront ? { name: p.docs.voterFront.name, storedInCloud: true } : null,
+              voterBack: p.docs.voterBack ? { name: p.docs.voterBack.name, storedInCloud: true } : null,
+              madhyamikAdmit: p.docs.madhyamikAdmit ? { name: p.docs.madhyamikAdmit.name, storedInCloud: true } : null,
+              paymentScreenshot: p.docs.paymentScreenshot ? { name: p.docs.paymentScreenshot.name, storedInCloud: true } : null
+            } : null
+          }))
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(slimCache));
       } catch (e) {}
     }
 
@@ -1308,18 +1387,25 @@
       }
     }
 
+    function isValidJpegPng(file) {
+      if (!file) return false;
+      const t = (file.type || '').toLowerCase();
+      const n = (file.name || '').toLowerCase();
+      return t === 'image/jpeg' || t === 'image/png' || n.endsWith('.jpg') || n.endsWith('.jpeg') || n.endsWith('.png');
+    }
+
     function handleDocFile(e, key) {
       const file = e.target.files[0];
       if (!file) { tempDocs[key] = null; return; }
-      if (file.type === 'application/pdf' && file.size > 700 * 1024) {
-        showToast('PDF is over 700 KB. Please upload a JPG/PNG photo of the card instead.', true);
+      if (!isValidJpegPng(file)) {
+        showToast('Only JPEG / PNG image files are allowed.', true);
         e.target.value = '';
         tempDocs[key] = null;
         return;
       }
       const reader = new FileReader();
       reader.onload = ev => {
-        tempDocs[key] = { name: file.name, dataUrl: ev.target.result, type: file.type || 'image/*' };
+        tempDocs[key] = { name: file.name, dataUrl: ev.target.result, type: file.type || 'image/jpeg' };
       };
       reader.readAsDataURL(file);
     }
@@ -1434,23 +1520,39 @@
     async function uploadAdminQrCode(e) {
       const file = e.target.files[0];
       if (!file) return;
+      showToast('Saving QR Code to Cloud Firestore...');
       const reader = new FileReader();
       reader.onload = async ev => {
-        const compressed = await compressImageDataUrl(ev.target.result, 420, 0.72);
+        const compressed = await compressImageDataUrl(ev.target.result, 420, 0.75);
         state.qrCode = compressed;
-        saveState();
+        try { localStorage.setItem(QR_STORAGE_KEY, compressed); } catch (err) {}
+        saveLocalOnly();
         renderAll();
-        showToast('Official Payment QR Code uploaded and synced!');
+        const res = await firestoreRestFetch('settings/qr_code', 'PATCH', {
+          fields: {
+            qrCode: { stringValue: compressed },
+            updatedAt: { integerValue: String(Date.now()) }
+          }
+        });
+        await syncSettingsToFirestore();
+        if (res.ok) {
+          showToast('QR Code saved permanently to Firestore!');
+        } else {
+          showToast('QR saved locally (Firestore: ' + res.error + ')', true);
+        }
       };
       reader.readAsDataURL(file);
     }
 
-    function removeAdminQrCode() {
+    async function removeAdminQrCode() {
       state.qrCode = '';
       const inp = document.getElementById('admin-qr-upload');
       if (inp) inp.value = '';
-      saveState();
+      try { localStorage.removeItem(QR_STORAGE_KEY); } catch (err) {}
+      saveLocalOnly();
       renderAll();
+      await firestoreRestFetch('settings/qr_code', 'DELETE');
+      await syncSettingsToFirestore();
       showToast('QR Code removed.');
     }
 
@@ -1478,6 +1580,8 @@
       tempRegPhoto = '';
       tempDocs = { aadhaar: null, voterFront: null, voterBack: null, madhyamikAdmit: null, paymentScreenshot: null };
       document.getElementById('register-form').reset();
+      const prevRow = document.getElementById('reg-photo-preview-row');
+      if (prevRow) prevRow.classList.add('hidden');
       document.getElementById('u19-inline-box').classList.add('hidden');
       syncNoVoterCheckbox(false);
       document.getElementById('modal-register').classList.remove('hidden');
@@ -1487,12 +1591,152 @@
       document.getElementById('modal-register').classList.add('hidden');
     }
 
+    let cropImgObj = null;
+    let cropScale = 1, cropBaseScale = 1, cropOffsetX = 0, cropOffsetY = 0;
+    let cropDragging = false, cropLastX = 0, cropLastY = 0;
+
     function previewRegPhoto(e) {
       const file = e.target.files[0];
       if (!file) return;
+      if (!isValidJpegPng(file)) {
+        showToast('Player photo must be a JPEG or PNG image.', true);
+        e.target.value = '';
+        tempRegPhoto = '';
+        return;
+      }
       const reader = new FileReader();
-      reader.onload = ev => { tempRegPhoto = ev.target.result; };
+      reader.onload = ev => {
+        tempRegPhoto = ev.target.result;
+        openPhotoCropperWithDataUrl(ev.target.result);
+      };
       reader.readAsDataURL(file);
+    }
+
+    function openPhotoCropperWithDataUrl(dataUrl) {
+      const img = new Image();
+      img.onload = () => {
+        cropImgObj = img;
+        const size = 280;
+        cropBaseScale = Math.max(size / img.width, size / img.height);
+        cropScale = 1;
+        cropOffsetX = 0;
+        cropOffsetY = 0;
+        const zoomEl = document.getElementById('crop-zoom');
+        if (zoomEl) zoomEl.value = 1;
+        document.getElementById('modal-photo-crop').classList.remove('hidden');
+        drawCropCanvas();
+      };
+      img.src = dataUrl;
+    }
+
+    function reopenPhotoCropper() {
+      if (cropImgObj) {
+        document.getElementById('modal-photo-crop').classList.remove('hidden');
+        drawCropCanvas();
+      }
+    }
+
+    function closePhotoCropModal() {
+      document.getElementById('modal-photo-crop').classList.add('hidden');
+    }
+
+    function updateCropZoom(val) {
+      cropScale = parseFloat(val) || 1;
+      drawCropCanvas();
+    }
+
+    function resetCropPosition() {
+      cropScale = 1;
+      cropOffsetX = 0;
+      cropOffsetY = 0;
+      const zoomEl = document.getElementById('crop-zoom');
+      if (zoomEl) zoomEl.value = 1;
+      drawCropCanvas();
+    }
+
+    function drawCropCanvas() {
+      const canvas = document.getElementById('crop-canvas');
+      if (!canvas || !cropImgObj) return;
+      const ctx = canvas.getContext('2d');
+      const size = canvas.width;
+      ctx.clearRect(0, 0, size, size);
+      ctx.fillStyle = '#070C1D';
+      ctx.fillRect(0, 0, size, size);
+      const effScale = cropBaseScale * cropScale;
+      const dw = cropImgObj.width * effScale;
+      const dh = cropImgObj.height * effScale;
+      const maxX = Math.max(0, (dw - size) / 2);
+      const maxY = Math.max(0, (dh - size) / 2);
+      cropOffsetX = Math.max(-maxX, Math.min(maxX, cropOffsetX));
+      cropOffsetY = Math.max(-maxY, Math.min(maxY, cropOffsetY));
+      const x = (size - dw) / 2 + cropOffsetX;
+      const y = (size - dh) / 2 + cropOffsetY;
+      ctx.drawImage(cropImgObj, x, y, dw, dh);
+      // Subtle 3x3 rule-of-thirds guide
+      ctx.strokeStyle = 'rgba(247, 196, 95, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(size / 3, 0); ctx.lineTo(size / 3, size);
+      ctx.moveTo((size * 2) / 3, 0); ctx.lineTo((size * 2) / 3, size);
+      ctx.moveTo(0, size / 3); ctx.lineTo(size, size / 3);
+      ctx.moveTo(0, (size * 2) / 3); ctx.lineTo(size, (size * 2) / 3);
+      ctx.stroke();
+    }
+
+    function applyPhotoCrop() {
+      if (!cropImgObj) { closePhotoCropModal(); return; }
+      const out = document.createElement('canvas');
+      const outSize = 360;
+      out.width = outSize;
+      out.height = outSize;
+      const ctx = out.getContext('2d');
+      const ratio = outSize / 280;
+      const effScale = cropBaseScale * cropScale * ratio;
+      const dw = cropImgObj.width * effScale;
+      const dh = cropImgObj.height * effScale;
+      const x = (outSize - dw) / 2 + cropOffsetX * ratio;
+      const y = (outSize - dh) / 2 + cropOffsetY * ratio;
+      ctx.fillStyle = '#070C1D';
+      ctx.fillRect(0, 0, outSize, outSize);
+      ctx.drawImage(cropImgObj, x, y, dw, dh);
+      tempRegPhoto = out.toDataURL('image/jpeg', 0.78);
+
+      const thumb = document.getElementById('reg-photo-thumb');
+      const row = document.getElementById('reg-photo-preview-row');
+      if (thumb) thumb.src = tempRegPhoto;
+      if (row) row.classList.remove('hidden');
+      closePhotoCropModal();
+      showToast('Player photo cropped & ready!');
+    }
+
+    function initCropCanvasEvents() {
+      const c = document.getElementById('crop-canvas');
+      if (!c) return;
+      const getPos = e => {
+        const pt = e.touches ? e.touches[0] : e;
+        return { x: pt.clientX, y: pt.clientY };
+      };
+      const start = e => {
+        cropDragging = true;
+        const p = getPos(e);
+        cropLastX = p.x; cropLastY = p.y;
+      };
+      const move = e => {
+        if (!cropDragging) return;
+        e.preventDefault();
+        const p = getPos(e);
+        cropOffsetX += p.x - cropLastX;
+        cropOffsetY += p.y - cropLastY;
+        cropLastX = p.x; cropLastY = p.y;
+        drawCropCanvas();
+      };
+      const end = () => { cropDragging = false; };
+      c.addEventListener('mousedown', start);
+      window.addEventListener('mousemove', move);
+      window.addEventListener('mouseup', end);
+      c.addEventListener('touchstart', start, { passive: false });
+      c.addEventListener('touchmove', move, { passive: false });
+      window.addEventListener('touchend', end);
     }
 
     async function prepareDocForCloud(docObj) {
@@ -1503,6 +1747,7 @@
 
     async function submitPlayerRegistration(e) {
       e.preventDefault();
+      if (isSubmittingPlayer) return;
       if (getActiveRegistrationCount() >= MAX_REGISTRATIONS && !state.isAdmin) {
         showToast('Registration Full! Only 250 player registrations are allowed.', true);
         return;
@@ -1516,12 +1761,13 @@
 
       const btn = document.getElementById('reg-submit-btn');
       const origText = btn.textContent;
+      isSubmittingPlayer = true;
       btn.disabled = true;
       btn.textContent = 'Saving to Firestore...';
 
       try {
-        const pid = 'p' + Date.now();
-        const photoUrl = tempRegPhoto ? await compressImageDataUrl(tempRegPhoto, 360, 0.52) : '';
+        const pid = 'p' + Date.now() + '_' + Math.floor(100 + Math.random() * 900);
+        const photoUrl = tempRegPhoto ? await compressImageDataUrl(tempRegPhoto, 320, 0.52) : '';
         const noVoterU19 = document.getElementById('reg-no-voter-inline').checked;
         const [aadhaarDoc, vf, vb, ma, payDoc] = await Promise.all([
           prepareDocForCloud(tempDocs.aadhaar),
@@ -1541,7 +1787,7 @@
           area,
           village: document.getElementById('reg-village').value.trim(),
           role: document.getElementById('reg-role').value,
-          style: document.getElementById('reg-style').value.trim() || 'Standard',
+          style: document.getElementById('reg-style').value.trim(),
           jersey: document.getElementById('reg-jersey').value,
           photo: photoUrl,
           docs: {
@@ -1573,6 +1819,7 @@
       } catch (err) {
         showToast('Could not complete submission. Please try again.', true);
       } finally {
+        isSubmittingPlayer = false;
         btn.disabled = false;
         btn.textContent = origText;
       }
@@ -1587,6 +1834,39 @@
         ? 'px-3.5 py-2 rounded-lg text-xs font-bold bg-gold-500 text-navy-900'
         : 'px-3.5 py-2 rounded-lg text-xs font-bold bg-navy-800 text-slate-300 border border-navy-700 hover:text-white';
       renderPool();
+    }
+
+    function debouncedRenderPool() {
+      clearTimeout(poolSearchTimer);
+      poolSearchTimer = setTimeout(() => { poolVisibleLimit = 24; renderPool(); }, 180);
+    }
+
+    function toggleHomeApprovedList() {
+      homeApprovedExpanded = !homeApprovedExpanded;
+      const grid = document.getElementById('home-approved-grid');
+      const txt = document.getElementById('btn-toggle-home-approved-text');
+      if (grid) grid.classList.toggle('hidden', !homeApprovedExpanded);
+      if (txt) txt.textContent = homeApprovedExpanded ? 'Hide Approved Players' : 'Click to Load Approved Players';
+      if (homeApprovedExpanded) {
+        renderPool();
+      } else if (grid) {
+        grid.innerHTML = '';
+      }
+    }
+
+    function loadMoreHome() {
+      homeVisibleLimit += 12;
+      renderPool();
+    }
+
+    function loadMorePool() {
+      poolVisibleLimit += 24;
+      renderPool();
+    }
+
+    function loadMoreAdmin() {
+      adminVisibleLimit += 25;
+      renderAdmin();
     }
 
     function renderPool() {
@@ -1614,7 +1894,7 @@
         const team = p.soldTo ? state.franchises.find(f => f.id === p.soldTo) : null;
         const srNum = p.srNo || '001';
         const avatar = p.photo
-          ? `<img src="${p.photo}" alt="${p.name}" class="w-28 h-28 rounded-2xl object-cover border-2 border-gold-400 shadow-[0_0_25px_rgba(244,176,54,0.45)] mx-auto relative z-10" />`
+          ? `<img src="${p.photo}" loading="lazy" decoding="async" alt="${p.name}" class="w-28 h-28 rounded-2xl object-cover border-2 border-gold-400 shadow-[0_0_25px_rgba(244,176,54,0.45)] mx-auto relative z-10" />`
           : `<div class="w-28 h-28 rounded-2xl bg-gradient-to-br from-navy-700 to-navy-950 border-2 border-gold-400 flex items-center justify-center mx-auto font-russo text-3xl text-gold-400 shadow-[0_0_25px_rgba(244,176,54,0.35)] relative z-10">${p.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}</div>`;
 
         return `
@@ -1626,7 +1906,7 @@
 
             <div class="relative z-10">
               <div class="flex items-center justify-between gap-2 mb-4">
-                <span class="px-3 py-1 rounded-lg bg-gradient-to-r from-gold-400 to-gold-600 text-navy-950 font-russo text-xs tracking-wider shadow">SR #${srNum}</span>
+                <span class="px-3.5 py-1 rounded-lg bg-gradient-to-r from-gold-400 to-gold-600 text-navy-950 font-russo text-base tracking-wider shadow">SR #${srNum}</span>
                 <div class="flex items-center gap-1.5">
                   ${u19 ? '<span class="px-2 py-0.5 rounded-md bg-cyan-400/20 border border-cyan-400/50 text-cyan-300 text-[10px] font-bold tracking-wider">U-19</span>' : ''}
                   <span class="px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider ${p.auctionStatus === 'sold' ? 'bg-emerald-500/20 border border-emerald-400/40 text-emerald-300' : p.auctionStatus === 'unsold' ? 'bg-crimson-500/20 border border-crimson-500/40 text-crimson-400' : 'bg-white/10 border border-white/15 text-slate-200'}">${p.auctionStatus === 'available' ? 'VERIFIED' : p.auctionStatus}</span>
@@ -1642,7 +1922,7 @@
               <div class="inline-flex items-center gap-1.5 mt-1.5 px-3 py-0.5 rounded-full bg-crimson-500/20 border border-crimson-500/50 text-gold-400 text-[11px] font-bold uppercase tracking-wider">
                 <i class="fa-solid fa-bolt text-crimson-500 text-[10px]"></i> ${p.role}
               </div>
-              <div class="text-[11px] text-slate-400 mt-1">${p.style || 'All-Format Player'}</div>
+              ${p.style && p.style.toLowerCase() !== 'standard' ? `<div class="text-[11px] text-slate-400 mt-1">${p.style}</div>` : ''}
 
               <div class="mt-3.5 bg-black/35 backdrop-blur-sm border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 flex items-center justify-center gap-1.5">
                 <i class="fa-solid fa-location-dot text-crimson-500"></i>
@@ -1661,10 +1941,17 @@
       };
 
       const homeGrid = document.getElementById('home-approved-grid');
-      if (homeGrid) {
-        homeGrid.innerHTML = approved.length
-          ? approved.map(p => buildProCard(p, true)).join('')
-          : '<div class="col-span-full navy-card rounded-2xl p-8 text-center text-slate-400 text-sm">Approved players will appear here automatically after Admin verification.</div>';
+      if (homeGrid && homeApprovedExpanded) {
+        homeGrid.classList.remove('hidden');
+        if (!approved.length) {
+          homeGrid.innerHTML = '<div class="col-span-full navy-card rounded-2xl p-8 text-center text-slate-400 text-sm">No approved players yet. Approved players will appear here automatically after Admin verification.</div>';
+        } else {
+          const homeSlice = approved.slice(0, homeVisibleLimit);
+          homeGrid.innerHTML = homeSlice.map(p => buildProCard(p, true)).join('') +
+            (approved.length > homeVisibleLimit
+              ? `<div class="col-span-full text-center pt-2"><button type="button" onclick="loadMoreHome()" class="px-6 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 border border-gold-500/50 text-gold-400 font-bold text-xs">Load More Approved Players (${approved.length - homeVisibleLimit} more)</button></div>`
+              : '');
+        }
       }
 
       const filtered = approved.filter(p => {
@@ -1675,13 +1962,18 @@
         return true;
       });
 
+      if (state.currentView !== 'pool') return;
       const container = document.getElementById('pool-container');
       if (!filtered.length) {
         container.innerHTML = `<div class="col-span-full navy-card rounded-2xl p-8 text-center text-slate-400">No approved players match your filter.</div>`;
         return;
       }
 
-      container.innerHTML = filtered.map(p => buildProCard(p, state.poolMode === 'poster')).join('');
+      const poolSlice = filtered.slice(0, poolVisibleLimit);
+      container.innerHTML = poolSlice.map(p => buildProCard(p, state.poolMode === 'poster')).join('') +
+        (filtered.length > poolVisibleLimit
+          ? `<div class="col-span-full text-center pt-2"><button type="button" onclick="loadMorePool()" class="px-6 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 border border-gold-500/50 text-gold-400 font-bold text-xs">Load More Players (${filtered.length - poolVisibleLimit} more)</button></div>`
+          : '');
     }
 
     function renderFranchises() {
@@ -1969,7 +2261,7 @@
         ``,
         `Your official player card is now live on the tournament website — visit to download your Insta/FB Player Poster! 🏆`,
         ``,
-        `🌐 *Official Website:* ${state.websiteUrl || (window.location.href.startsWith('http') ? (window.location.origin + window.location.pathname) : 'https://spm-cup-2026.github.io')}`
+        `🌐 *Official Website:* ${state.websiteUrl || (window.location.href.startsWith('http') ? (window.location.origin + window.location.pathname) : DEFAULT_WEBSITE_URL)}`
       ].join('\n');
       return `https://wa.me/${fullPhone}?text=${encodeURIComponent(msg)}`;
     }
@@ -1978,7 +2270,7 @@
       const digits = String(p.phone || '').replace(/\D/g, '');
       const fullPhone = digits.length === 10 ? '+91' + digits : digits;
       const sr = p.srNo || '001';
-      const siteUrl = state.websiteUrl || (window.location.href.startsWith('http') ? (window.location.origin + window.location.pathname) : 'https://spm-cup-2026.github.io');
+      const siteUrl = state.websiteUrl || (window.location.href.startsWith('http') ? (window.location.origin + window.location.pathname) : DEFAULT_WEBSITE_URL);
       const msg = [
         `DR. SHYAMAPRASAD MUKHERJEE CUP - 2026`,
         `Congratulations ${p.name}! Your registration is APPROVED.`,
@@ -2222,25 +2514,30 @@
       drawChamfer(px, py, pw, ph, cut);
       ctx.stroke();
 
-      // Floating Metallic SR NO Shield Badge
+      // Floating Metallic SR NO Shield Badge (Big & Prominent)
       ctx.save();
-      ctx.shadowColor = 'rgba(0,0,0,0.6)';
-      ctx.shadowBlur = 18;
-      const srGrad = ctx.createLinearGradient(238, 200, 418, 286);
+      ctx.shadowColor = 'rgba(0,0,0,0.65)';
+      ctx.shadowBlur = 22;
+      const srGrad = ctx.createLinearGradient(210, 185, 455, 305);
       srGrad.addColorStop(0, '#FCE38A');
       srGrad.addColorStop(0.5, '#F4B036');
       srGrad.addColorStop(1, '#C88412');
       ctx.fillStyle = srGrad;
       ctx.beginPath();
-      ctx.roundRect(236, 198, 192, 86, 18);
+      ctx.roundRect(208, 184, 248, 118, 22);
       ctx.fill();
       ctx.restore();
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(208, 184, 248, 118, 22);
+      ctx.stroke();
       ctx.fillStyle = '#070C1D';
-      ctx.font = '800 18px Montserrat, sans-serif';
+      ctx.font = '800 22px Montserrat, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('OFFICIAL SR', 332, 226);
-      ctx.font = '900 42px "Russo One", Oswald, sans-serif';
-      ctx.fillText('#' + srNum, 332, 271);
+      ctx.fillText('SR. NO.', 332, 218);
+      ctx.font = '900 66px "Russo One", Oswald, sans-serif';
+      ctx.fillText('#' + srNum, 332, 286);
 
       if (u19) {
         ctx.fillStyle = '#0EA5E9';
@@ -2278,8 +2575,10 @@
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#F7C45F';
-      ctx.font = '800 28px Montserrat, sans-serif';
-      ctx.fillText(`${p.role.toUpperCase()}  •  ${(p.style || 'ALL-FORMAT').toUpperCase()}`, 540, 954, 620);
+      ctx.font = '800 30px Montserrat, sans-serif';
+      const cleanStyle = (p.style && p.style.trim().toLowerCase() !== 'standard') ? p.style.trim().toUpperCase() : '';
+      const roleLine = cleanStyle ? `${p.role.toUpperCase()}  •  ${cleanStyle}` : p.role.toUpperCase();
+      ctx.fillText(roleLine, 540, 955, 620);
 
       // 10. Two Glassmorphism Stat/Info Tiles
       const drawGlassTile = (x, y, w, h, label, value, accent) => {
@@ -2299,8 +2598,8 @@
       };
 
       drawGlassTile(74, 1006, 520, 114, 'HOME TURF / PLACE', `${p.area.toUpperCase()}${p.village ? ' • ' + p.village.toUpperCase() : ''}`, '#E12D39');
-      const statusLabel = team ? 'FRANCHISE SIGNED' : 'AUCTION POOL STATUS';
-      const statusVal = team ? `${team.name.toUpperCase()} (₹${p.soldPrice.toLocaleString('en-IN')})` : `VERIFIED  •  JERSEY ${p.jersey || 'L'}`;
+      const statusLabel = team ? 'FRANCHISE SIGNED' : 'PLAYER STATUS';
+      const statusVal = team ? team.name.toUpperCase() : 'OFFICIAL AUCTION POOL';
       drawGlassTile(614, 1006, 392, 114, statusLabel, statusVal, '#F7C45F');
 
       // 11. Bottom Broadcast Ticker Footer
@@ -2317,8 +2616,8 @@
       ctx.font = 'bold 28px Oswald, sans-serif';
       ctx.fillText('22 – 26 JANUARY 2026   |   RAMCHANDRAPUR ANNADAMELA MATH', 540, 1206);
       ctx.fillStyle = '#E2E8F0';
-      ctx.font = '700 22px Montserrat, sans-serif';
-      ctx.fillText('RAGHUNATHPUR BIDHANSABHA   •   WINNER ₹60,000   |   RUNNER-UP ₹50,000', 540, 1254);
+      ctx.font = '700 23px Montserrat, sans-serif';
+      ctx.fillText('RAGHUNATHPUR BIDHANSABHA   •   12-TEAM FRANCHISE LEAGUE', 540, 1254);
 
       const link = document.createElement('a');
       const safeName = p.name.replace(/[^a-zA-Z0-9]+/g, '_');
@@ -2403,7 +2702,8 @@
             </div>`;
         };
 
-        list.innerHTML = filtered.map(p => {
+        const adminSlice = filtered.slice(0, adminVisibleLimit);
+        list.innerHTML = adminSlice.map(p => {
           const d = p.docs || {};
           const u19 = isU19(p.dob);
           return `
@@ -2454,7 +2754,9 @@
               </div>
             </div>
           `;
-        }).join('');
+        }).join('') + (filtered.length > adminVisibleLimit
+          ? `<div class="text-center pt-2"><button type="button" onclick="loadMoreAdmin()" class="px-6 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 border border-gold-500/50 text-gold-400 font-bold text-xs">Load More (${filtered.length - adminVisibleLimit} remaining)</button></div>`
+          : '');
         }
       }
 
@@ -2517,7 +2819,7 @@
     function resetDemoData() {
       state.franchises = JSON.parse(JSON.stringify(DEFAULT_FRANCHISES));
       state.players = JSON.parse(JSON.stringify(DEFAULT_PLAYERS));
-      state.activePlayerId = 'p1';
+      state.activePlayerId = null;
       state.currentBid = BASE_PRICE;
       state.leadingFranchiseId = null;
       state.auctionRound = 1;
@@ -2590,6 +2892,7 @@
       } else {
         renderAll();
       }
+      initCropCanvasEvents();
       initFirestore();
     });
   </script>
