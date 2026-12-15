@@ -694,8 +694,8 @@
           <div id="reg-photo-preview-row" class="hidden mt-2 flex items-center gap-3 bg-navy-900/80 border border-gold-500/40 rounded-xl p-2">
             <img id="reg-photo-thumb" src="" alt="Cropped Player Photo" class="w-12 h-12 rounded-lg object-cover border border-gold-400" />
             <div class="flex-1 text-[11px] text-emerald-400 font-semibold">Photo ready for player card</div>
-            <button type="button" onclick="reopenPhotoCropper()" class="px-2.5 py-1 rounded-lg bg-navy-700 hover:bg-gold-500 hover:text-navy-950 text-gold-400 text-[11px] font-bold transition">
-              <i class="fa-solid fa-crop-simple mr-1"></i>Re-Crop
+            <button type="button" onclick="reopenPhotoCropper()" class="px-3 py-1.5 rounded-lg gold-gradient text-navy-950 text-xs font-bold shadow hover:brightness-105 transition">
+              <i class="fa-solid fa-crop-simple mr-1"></i>Crop Photo
             </button>
           </div>
         </div>
@@ -904,7 +904,7 @@
   </div>
 
   <!-- ==================== MODAL: PLAYER PHOTO CROPPER ==================== -->
-  <div id="modal-photo-crop" class="fixed inset-0 z-[75] hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="modal-photo-crop" style="z-index: 9999;" class="fixed inset-0 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="navy-card rounded-2xl max-w-sm w-full p-5 border-2 border-gold-500 shadow-2xl text-center">
       <div class="flex items-center justify-between mb-3">
         <h4 class="font-oswald text-xl font-bold text-gold-400 uppercase"><i class="fa-solid fa-crop-simple mr-1.5"></i>Crop Player Photo</h4>
@@ -929,7 +929,7 @@
   </div>
 
   <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm px-4 py-3 rounded-xl bg-navy-800 border-2 border-gold-500 text-white text-sm font-semibold shadow-2xl flex items-center gap-2.5">
+  <div id="toast" style="z-index: 10000;" class="fixed bottom-5 right-5 hidden max-w-sm px-4 py-3 rounded-xl bg-navy-800 border-2 border-gold-500 text-white text-sm font-semibold shadow-2xl flex items-center gap-2.5">
     <i id="toast-icon" class="fa-solid fa-circle-check text-gold-400"></i>
     <span id="toast-msg"></span>
   </div>
@@ -1391,7 +1391,8 @@
       if (!file) return false;
       const t = (file.type || '').toLowerCase();
       const n = (file.name || '').toLowerCase();
-      return t === 'image/jpeg' || t === 'image/png' || n.endsWith('.jpg') || n.endsWith('.jpeg') || n.endsWith('.png');
+      if (t === 'application/pdf' || n.endsWith('.pdf')) return false;
+      return t === 'image/jpeg' || t === 'image/jpg' || t === 'image/png' || t === 'image/webp' || n.endsWith('.jpg') || n.endsWith('.jpeg') || n.endsWith('.png') || n.endsWith('.webp');
     }
 
     function handleDocFile(e, key) {
@@ -1599,7 +1600,7 @@
       const file = e.target.files[0];
       if (!file) return;
       if (!isValidJpegPng(file)) {
-        showToast('Player photo must be a JPEG or PNG image.', true);
+        showToast('Only JPEG / PNG image files are allowed.', true);
         e.target.value = '';
         tempRegPhoto = '';
         return;
@@ -1607,6 +1608,10 @@
       const reader = new FileReader();
       reader.onload = ev => {
         tempRegPhoto = ev.target.result;
+        const thumb = document.getElementById('reg-photo-thumb');
+        const row = document.getElementById('reg-photo-preview-row');
+        if (thumb) thumb.src = tempRegPhoto;
+        if (row) row.classList.remove('hidden');
         openPhotoCropperWithDataUrl(ev.target.result);
       };
       reader.readAsDataURL(file);
