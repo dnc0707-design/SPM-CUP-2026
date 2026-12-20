@@ -592,9 +592,23 @@
             <button type="button" onclick="setAdminTab('pending')" id="admin-tab-pending" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-gold-500 text-navy-900">Pending (<span id="count-pending">0</span>)</button>
             <button type="button" onclick="setAdminTab('approved')" id="admin-tab-approved" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-navy-800 text-slate-300 border border-navy-700">Approved (<span id="count-approved">0</span>)</button>
             <button type="button" onclick="setAdminTab('rejected')" id="admin-tab-rejected" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-navy-800 text-slate-300 border border-navy-700">Rejected (<span id="count-rejected">0</span>)</button>
+            <button type="button" onclick="setAdminTab('duplicates')" id="admin-tab-duplicates" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-navy-800 text-crimson-500 border border-crimson-500/40"><i class="fa-solid fa-clone mr-1"></i>Duplicates (<span id="count-duplicates">0</span>)</button>
             <button type="button" onclick="setAdminTab('franchises')" id="admin-tab-franchises" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-navy-800 text-gold-400 border border-gold-500/40"><i class="fa-solid fa-shield-halved mr-1"></i>Edit 12 Teams</button>
           </div>
         </div>
+
+        <!-- Missing Sr. No. Gap Detector & Fix Banner -->
+        <div id="admin-sr-gap-banner" class="hidden mb-4 bg-crimson-500/15 border border-crimson-500/50 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="text-xs text-slate-200">
+            <span class="font-bold text-gold-400 uppercase"><i class="fa-solid fa-triangle-exclamation text-crimson-500 mr-1.5"></i>Missing Sr. No. Detected:</span>
+            <span id="admin-sr-gap-text" class="ml-1 font-semibold text-white"></span>
+            <span class="block text-[11px] text-slate-300 mt-0.5">The next approved player will automatically fill the lowest missing Sr. No., or click Re-Sequence to close all gaps now.</span>
+          </div>
+          <button type="button" onclick="resequenceAllSrNos()" class="px-3.5 py-2 rounded-lg gold-gradient text-navy-950 text-xs font-bold shadow hover:brightness-105 flex-shrink-0">
+            <i class="fa-solid fa-list-ol mr-1"></i> Re-Sequence 001–N
+          </button>
+        </div>
+
         <div id="admin-players-list" class="space-y-3"></div>
       </div>
     </section>
@@ -762,6 +776,7 @@
           <span>I declare that I am a genuine resident of <strong class="text-white">Santuri / Neturia / Raghunathpur-1 / Raghunathpur Municipality</strong>, all details are accurate, and I voluntarily give consent to upload my Aadhaar &amp; Voter/Madhyamik documents for tournament verification.</span>
         </label>
 
+        <div id="reg-dup-error" class="hidden bg-crimson-500/20 border border-crimson-500 rounded-xl p-3 text-xs text-red-200 font-semibold"></div>
         <button type="submit" id="reg-submit-btn" class="w-full py-3 rounded-xl font-bold text-sm gold-gradient text-navy-900 shadow-lg hover:brightness-105 transition">
           Submit Registration for Admin Approval
         </button>
@@ -1581,6 +1596,8 @@
       tempRegPhoto = '';
       tempDocs = { aadhaar: null, voterFront: null, voterBack: null, madhyamikAdmit: null, paymentScreenshot: null };
       document.getElementById('register-form').reset();
+      const dupErr = document.getElementById('reg-dup-error');
+      if (dupErr) { dupErr.classList.add('hidden'); dupErr.textContent = ''; }
       const prevRow = document.getElementById('reg-photo-preview-row');
       if (prevRow) prevRow.classList.add('hidden');
       document.getElementById('u19-inline-box').classList.add('hidden');
@@ -1761,6 +1778,20 @@
       const allowed = ['Santuri', 'Neturia', 'Raghunathpur-1', 'Raghunathpur Municipality'];
       if (!allowed.includes(area)) {
         showToast('Only Santuri, Neturia, Raghunathpur-1 & Raghunathpur Municipality residents allowed.', true);
+        return;
+      }
+
+      const regName = document.getElementById('reg-name').value.trim();
+      const regPhone = document.getElementById('reg-phone').value.trim();
+      const regDob = document.getElementById('reg-dob').value;
+      const dupErr = document.getElementById('reg-dup-error');
+      if (dupErr) { dupErr.classList.add('hidden'); dupErr.textContent = ''; }
+
+      const dupMatch = findDuplicatePlayer(regName, regPhone, regDob, null);
+      if (dupMatch) {
+        const msg = `Duplicate Entry Blocked: Already registered as "${dupMatch.player.name}" (${dupMatch.reason} • Status: ${dupMatch.player.status.toUpperCase()}${dupMatch.player.srNo ? ' • SR #' + dupMatch.player.srNo : ''}).`;
+        if (dupErr) { dupErr.textContent = msg; dupErr.classList.remove('hidden'); }
+        showToast(msg, true);
         return;
       }
 
@@ -2225,27 +2256,152 @@
 
     function setAdminTab(tab) {
       state.adminTab = tab;
-      ['pending', 'approved', 'rejected', 'franchises'].forEach(t => {
+      ['pending', 'approved', 'rejected', 'duplicates', 'franchises'].forEach(t => {
         const btn = document.getElementById('admin-tab-' + t);
         if (!btn) return;
         btn.className = t === tab
           ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-gold-500 text-navy-900'
           : (t === 'franchises'
               ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-navy-800 text-gold-400 border border-gold-500/40'
-              : 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-navy-800 text-slate-300 border border-navy-700');
+              : (t === 'duplicates'
+                  ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-navy-800 text-crimson-500 border border-crimson-500/40'
+                  : 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-navy-800 text-slate-300 border border-navy-700'));
       });
       renderAdmin();
     }
 
-    function getNextSrNo() {
+    function normalizePhone(phone) {
+      return String(phone || '').replace(/\D/g, '').slice(-10);
+    }
+
+    function normalizeName(name) {
+      return String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    }
+
+    function findDuplicatePlayer(name, phone, dob, excludeId) {
+      const pNorm = normalizePhone(phone);
+      const nNorm = normalizeName(name);
+      for (const existing of state.players) {
+        if (!existing || existing.id === excludeId || existing.status === 'rejected') continue;
+        if (pNorm && pNorm.length === 10 && normalizePhone(existing.phone) === pNorm) {
+          return { player: existing, reason: 'Same Mobile Number' };
+        }
+        if (nNorm && dob && normalizeName(existing.name) === nNorm && existing.dob === dob) {
+          return { player: existing, reason: 'Same Name & DOB' };
+        }
+      }
+      return null;
+    }
+
+    function getDuplicatePlayerIds() {
+      const active = state.players.filter(p => p && p.status !== 'rejected');
+      const phoneCounts = {};
+      const nameDobCounts = {};
+      active.forEach(p => {
+        const ph = normalizePhone(p.phone);
+        if (ph.length === 10) phoneCounts[ph] = (phoneCounts[ph] || 0) + 1;
+        const nd = normalizeName(p.name) + '|' + (p.dob || '');
+        if (normalizeName(p.name) && p.dob) nameDobCounts[nd] = (nameDobCounts[nd] || 0) + 1;
+      });
+      const dupMap = {};
+      active.forEach(p => {
+        const ph = normalizePhone(p.phone);
+        const nd = normalizeName(p.name) + '|' + (p.dob || '');
+        const reasons = [];
+        if (ph.length === 10 && phoneCounts[ph] > 1) reasons.push('Duplicate Mobile');
+        if (normalizeName(p.name) && p.dob && nameDobCounts[nd] > 1) reasons.push('Duplicate Name+DOB');
+        if (reasons.length) dupMap[p.id] = reasons.join(' & ');
+      });
+      return dupMap;
+    }
+
+    function getMissingSrNos() {
+      const used = new Set();
       let maxNum = 0;
       state.players.forEach(p => {
-        if (p.srNo) {
+        if (p.status === 'approved' && p.srNo) {
           const n = parseInt(String(p.srNo), 10);
-          if (!isNaN(n) && n > maxNum) maxNum = n;
+          if (!isNaN(n) && n > 0) {
+            used.add(n);
+            if (n > maxNum) maxNum = n;
+          }
         }
       });
-      return String(maxNum + 1).padStart(3, '0');
+      const missing = [];
+      for (let i = 1; i <= maxNum; i++) {
+        if (!used.has(i)) missing.push(String(i).padStart(3, '0'));
+      }
+      return missing;
+    }
+
+    function getNextSrNo() {
+      const used = new Set();
+      state.players.forEach(p => {
+        if (p.status === 'approved' && p.srNo) {
+          const n = parseInt(String(p.srNo), 10);
+          if (!isNaN(n) && n > 0) used.add(n);
+        }
+      });
+      let next = 1;
+      while (used.has(next)) next++;
+      return String(next).padStart(3, '0');
+    }
+
+    async function resequenceAllSrNos() {
+      showToast('Re-sequencing approved Sr. Nos. (001–N)...');
+      // Clear Sr. No. from any rejected or pending players
+      const toSync = [];
+      state.players.forEach(p => {
+        if (p.status !== 'approved' && p.srNo) {
+          p.srNo = '';
+          toSync.push(p);
+        }
+      });
+      // Sort approved players by existing Sr. No. (then createdAt) and assign 001..N cleanly
+      const approved = state.players
+        .filter(p => p.status === 'approved')
+        .sort((a, b) => {
+          const sa = parseInt(a.srNo || '9999', 10);
+          const sb = parseInt(b.srNo || '9999', 10);
+          if (sa !== sb) return sa - sb;
+          return (a.createdAt || 0) - (b.createdAt || 0);
+        });
+      approved.forEach((p, idx) => {
+        const expected = String(idx + 1).padStart(3, '0');
+        if (p.srNo !== expected) {
+          p.srNo = expected;
+          toSync.push(p);
+        }
+      });
+      saveLocalOnly();
+      renderAll();
+      if (toSync.length) {
+        await Promise.all(toSync.map(p => syncPlayerToFirestore(p)));
+      }
+      showToast(`Sr. Nos. fixed cleanly (001–${String(approved.length).padStart(3, '0')}) & synced to Firestore!`);
+    }
+
+    async function updatePlayerSrNo(playerId, rawVal) {
+      const p = state.players.find(x => x.id === playerId);
+      if (!p) return;
+      const num = parseInt(String(rawVal || '').replace(/\D/g, ''), 10);
+      if (isNaN(num) || num < 1 || num > MAX_REGISTRATIONS) {
+        showToast('Enter a valid Sr. No. between 001 and 250.', true);
+        renderAdmin();
+        return;
+      }
+      const formatted = String(num).padStart(3, '0');
+      const conflict = state.players.find(other => other.id !== p.id && other.status === 'approved' && other.srNo === formatted);
+      if (conflict) {
+        showToast(`Sr. No. #${formatted} is already assigned to ${conflict.name}.`, true);
+        renderAdmin();
+        return;
+      }
+      p.srNo = formatted;
+      saveLocalOnly();
+      renderAll();
+      await syncPlayerToFirestore(p);
+      showToast(`${p.name} updated to SR #${formatted} in Firestore!`);
     }
 
     function buildApprovalWhatsAppUrl(p) {
@@ -2315,10 +2471,14 @@
     function updatePlayerStatus(playerId, newStatus) {
       const p = state.players.find(x => x.id === playerId);
       if (!p) return;
+      const oldSr = p.srNo;
       p.status = newStatus;
       if (newStatus === 'approved') {
-        if (!p.srNo) p.srNo = getNextSrNo();
+        const srTaken = p.srNo && state.players.some(other => other.id !== p.id && other.status === 'approved' && other.srNo === p.srNo);
+        if (!p.srNo || srTaken) p.srNo = getNextSrNo();
         if (!state.activePlayerId) state.activePlayerId = p.id;
+      } else if (newStatus === 'rejected') {
+        p.srNo = '';
       }
       saveState();
       syncPlayerToFirestore(p);
@@ -2327,7 +2487,7 @@
         showToast(`${p.name} APPROVED with Sr. No. ${p.srNo}!`);
         openWaApprovalModal(p);
       } else {
-        showToast(`${p.name} marked as ${newStatus.toUpperCase()}.`);
+        showToast(oldSr ? `${p.name} REJECTED (Sr. No. #${oldSr} freed for next player).` : `${p.name} marked as ${newStatus.toUpperCase()}.`);
       }
     }
 
@@ -2646,9 +2806,25 @@
       document.getElementById('admin-reg-status-text').textContent = state.regOpen ? 'OPEN' : 'CLOSED';
       document.getElementById('admin-reg-status-text').className = state.regOpen ? 'font-bold text-emerald-400' : 'font-bold text-crimson-500';
 
+      const dupMap = getDuplicatePlayerIds();
+      const dupIds = Object.keys(dupMap);
       document.getElementById('count-pending').textContent = state.players.filter(p => p.status === 'pending').length;
       document.getElementById('count-approved').textContent = state.players.filter(p => p.status === 'approved').length;
       document.getElementById('count-rejected').textContent = state.players.filter(p => p.status === 'rejected').length;
+      const dupCountEl = document.getElementById('count-duplicates');
+      if (dupCountEl) dupCountEl.textContent = dupIds.length;
+
+      const missingSrs = getMissingSrNos();
+      const gapBanner = document.getElementById('admin-sr-gap-banner');
+      const gapText = document.getElementById('admin-sr-gap-text');
+      if (gapBanner && gapText) {
+        if (missingSrs.length) {
+          gapText.textContent = missingSrs.map(x => '#' + x).join(', ');
+          gapBanner.classList.remove('hidden');
+        } else {
+          gapBanner.classList.add('hidden');
+        }
+      }
 
       const list = document.getElementById('admin-players-list');
       if (state.adminTab === 'franchises') {
@@ -2678,7 +2854,9 @@
           </div>
         `).join('') + `</div>`;
       } else {
-        const filtered = state.players.filter(p => p.status === state.adminTab);
+        const filtered = state.adminTab === 'duplicates'
+          ? state.players.filter(p => dupMap[p.id])
+          : state.players.filter(p => p.status === state.adminTab);
         if (!filtered.length) {
           list.innerHTML = `<div class="text-center py-6 text-slate-400 text-sm">No ${state.adminTab} players.</div>`;
         } else {
@@ -2721,10 +2899,14 @@
                   }
                   <div class="space-y-1">
                     <div class="flex flex-wrap items-center gap-2">
-                      ${p.srNo ? `<span class="px-2 py-0.5 rounded bg-gold-500 text-navy-950 font-oswald text-xs font-bold">SR #${p.srNo}</span>` : ''}
+                      ${p.status === 'approved'
+                        ? `<label class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-gold-500 text-navy-950 font-oswald text-xs font-bold">SR #<input type="text" value="${p.srNo || ''}" onchange="updatePlayerSrNo('${p.id}', this.value)" title="Edit Sr. No. (e.g. 067)" class="w-10 bg-navy-950/20 text-navy-950 font-bold text-center rounded px-0.5 focus:outline-none focus:bg-white" /></label>`
+                        : (p.srNo ? `<span class="px-2 py-0.5 rounded bg-gold-500 text-navy-950 font-oswald text-xs font-bold">SR #${p.srNo}</span>` : '')
+                      }
                       <span class="font-oswald text-lg font-bold text-white uppercase">${p.name}</span>
                       <span class="px-2 py-0.5 rounded bg-gold-500/20 text-gold-400 text-[10px] font-bold uppercase">${p.role}</span>
                       ${u19 ? '<span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-400 text-[10px] font-bold">U-19</span>' : ''}
+                      ${dupMap[p.id] ? `<span class="px-2 py-0.5 rounded bg-crimson-500 text-white text-[10px] font-bold uppercase"><i class="fa-solid fa-clone mr-1"></i>${dupMap[p.id]}</span>` : ''}
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-0.5 text-xs text-slate-300">
                       <div><span class="text-slate-400">Father/Guardian:</span> ${p.father}</div>
