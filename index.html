@@ -991,7 +991,7 @@
     async function firestoreRestFetch(path, method = 'GET', bodyObj = null, attempt = 0) {
       const sep = path.includes('?') ? '&' : '?';
       const url = `${FIRESTORE_BASE}/${path}${sep}key=${encodeURIComponent(firebaseConfig.apiKey)}`;
-      const opts = { method, headers: { 'Content-Type': 'application/json' } };
+      const opts = { method, cache: 'no-store', headers: { 'Content-Type': 'application/json' } };
       if (bodyObj) opts.body = JSON.stringify(bodyObj);
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 25000);
@@ -1028,29 +1028,58 @@
       loadFromFirestore();
     }
 
+    async function fetchAllPlayersFromFirestore() {
+      let allDocs = [];
+      let pageToken = '';
+      let pages = 0;
+      while (pages < 20) {
+        pages++;
+        const query = pageToken
+          ? `players?pageSize=80&pageToken=${encodeURIComponent(pageToken)}`
+          : 'players?pageSize=80';
+        const res = await firestoreRestFetch(query, 'GET');
+        if (!res.ok) {
+          if (allDocs.length > 0) return { ok: true, documents: allDocs, partialError: res.error };
+          return { ok: false, error: res.error };
+        }
+        const docs = (res.data && res.data.documents) || [];
+        allDocs = allDocs.concat(docs);
+        pageToken = (res.data && res.data.nextPageToken) || '';
+        if (!pageToken) break;
+      }
+      return { ok: true, documents: allDocs, pages };
+    }
+
     async function loadFromFirestore() {
+      setFirestoreBadge(false, 'Firestore: Loading all pages...');
       const [pRes, sRes, qRes] = await Promise.all([
-        firestoreRestFetch('players?pageSize=300', 'GET'),
+        fetchAllPlayersFromFirestore(),
         firestoreRestFetch('settings/tournament', 'GET'),
         firestoreRestFetch('settings/qr_code', 'GET')
       ]);
 
       if (pRes.ok) {
         fbReady = true;
-        setFirestoreBadge(true, 'Firestore: Connected (spc-cup-2026)');
-        const docs = (pRes.data && pRes.data.documents) || [];
+        const docs = pRes.documents || [];
         const remotePlayers = docs.map(doc => {
           try {
             if (doc.fields && doc.fields.payload && doc.fields.payload.stringValue) {
-              return JSON.parse(doc.fields.payload.stringValue);
+              const parsed = JSON.parse(doc.fields.payload.stringValue);
+              // Keep top-level status/srNo in sync if edited directly in Firebase Console
+              if (doc.fields.status && doc.fields.status.stringValue) parsed.status = doc.fields.status.stringValue;
+              if (doc.fields.srNo && doc.fields.srNo.stringValue !== undefined) parsed.srNo = doc.fields.srNo.stringValue;
+              return parsed;
             }
           } catch (e) {}
           return null;
         }).filter(p => p && !DUMMY_IDS.has(p.id)).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         state.players = remotePlayers;
+        const pendCount = remotePlayers.filter(p => p.status === 'pending').length;
+        setFirestoreBadge(true, `Firestore: ${remotePlayers.length} Players (${pendCount} Pending)`);
       } else {
         fbReady = false;
-        setFirestoreBadge(false, 'Firestore: ' + pRes.error);
+        setFirestoreBadge(false, 'Firestore Error: ' + pRes.error);
+        if (state.isAdmin) showToast('Firestore load error: ' + pRes.error, true);
       }
 
       if (sRes.ok && sRes.data && sRes.data.fields && sRes.data.fields.payload) {
@@ -1469,6 +1498,9 @@
         return;
       }
       state.currentView = view;
+      if (view === 'admin') {
+        loadFromFirestore();
+      }
       document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
       const target = document.getElementById('view-' + view);
       if (target) target.classList.remove('hidden');
